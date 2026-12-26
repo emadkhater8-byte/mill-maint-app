@@ -53,6 +53,8 @@ th{background:var(--accent)!important}
 .kpi{border-radius:14px}.card{border-radius:14px}
 .kpi .v{color:var(--head)}
 @media (prefers-color-scheme: dark){.kpi .v{color:var(--ink)}th{background:#173A2E!important}}
+.sypill.ok{background:rgba(60,197,148,.25)!important;border-color:rgba(60,197,148,.6)!important}
+.sypill.bad{background:rgba(255,123,107,.3)!important;border-color:rgba(255,123,107,.7)!important}
 /* جدول التسجيل بشكل الإكسل */
 table.sheet{min-width:980px}
 table.sheet td{padding:0;border:1px solid var(--line);vertical-align:middle}
@@ -209,7 +211,7 @@ const GROUPS=[['العُهد (23-29)',[23,24,25,26,27,28,29],'b2'],['المرت�
 let S=load();
 function blank(){return {codes:DEF_CODES.map(x=>({...x})),exp:[],del:[]}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.exp)){s.codes=s.codes&&s.codes.length?s.codes:DEF_CODES.map(x=>({...x}));s.del=s.del||[];return s}}catch(e){}return blank()}
-function persist(){if(CLOUD)return true;try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){say('تعذر الحفظ: مساحة التخزين ممتلئة');return false}}
+function persist(){if(CLOUD)return true;try{localStorage.setItem(KEY,JSON.stringify(S));if(window.syTouched)syTouched();return true}catch(e){say('تعذر الحفظ: مساحة التخزين ممتلئة');return false}}
 
 /* ===== التخزين السحابي (لما الصفحة تتفتح من حساب Claude): البيانات متزامنة بين الموبايل والكمبيوتر =====
    كل شهر في مستند واحد exp/YYYY-MM فيه items[]، والأكواد في meta/codes */
@@ -264,7 +266,7 @@ function sheet(html){closeSheet();const o=document.createElement('div');o.id='ov
 function closeSheet(){const o=$('#ov');if(o){o.remove();return true}return false}
 function ask(msg,yes,fn,danger){const o=sheet('<p style="white-space:pre-line;margin:0">'+msg+'</p><button class="mb '+(danger?'':'pri')+'" id="askYes" '+(danger?'style="background:var(--bad);color:#fff;border-color:var(--bad)"':'')+'>'+yes+'</button><button class="mb" data-x>إلغاء</button>');o.querySelector('#askYes').onclick=()=>{closeSheet();fn()}}
 
-const VIEWS=[['dash','لوحة التحكم','🏠'],['add','تسجيل مصروف','➕'],['log','سجل المصروفات','📋'],['report','التقرير الإجمالي','📊'],['bycode','تقرير حسب الكود','🔎'],['codes','الأكواد','🏷'],['help','تعليمات','❔']];
+const VIEWS=[['dash','لوحة التحكم','🏠'],['add','تسجيل مصروف','➕'],['log','سجل المصروفات','📋'],['report','التقرير الإجمالي','📊'],['bycode','تقرير حسب الكود','🔎'],['codes','الأكواد','🏷'],['sync','المزامنة','🔄'],['help','تعليمات','❔']];
 const MOBILE=['dash','add','log','report'];
 const cur=()=>{const h=(location.hash||'#dash').slice(1).split('?')[0];return VIEWS.some(v=>v[0]===h)?h:'dash'};
 function go(v){if(location.hash!=='#'+v)location.hash=v;else render()}
@@ -294,7 +296,7 @@ window.addEventListener('hashchange',render);
 function render(){
   drawNav();
   const v=cur();
-  ({dash:vDash,add:vAdd,log:vLog,report:vReport,bycode:vByCode,codes:vCodes,help:vHelp})[v]();
+  ({dash:vDash,add:vAdd,log:vLog,report:vReport,bycode:vByCode,codes:vCodes,sync:vSync,help:vHelp})[v]();
   if(v!=='add')window.scrollTo(0,0);
 }
 
@@ -560,7 +562,8 @@ function vHelp(){
   '<li><b>التقرير الإجمالي:</b> نفس جدول الإكسل — كل كود في كل شهر مع الإجمالي والنسبة.</li>'+
   '<li><b>تقرير حسب الكود:</b> اختار الحساب والشهر وتشوف الإجمالي والتوزيع الشهري وكل الحركات.</li>'+
   (CLOUD?'<li><b>البيانات محفوظة على حسابك في Claude</b> ومتزامنة تلقائياً: أي حاجة تسجلها على الموبايل تظهر على الكمبيوتر والعكس. افتح نفس اللينك على الجهازين وانت داخل بنفس الحساب.</li>':'<li><b>البيانات محفوظة على الجهاز نفسه</b> (الموبايل أو الكمبيوتر) وبتشتغل من غير نت.</li>')+
-  '<li><b>الربط بين الموبايل والكمبيوتر:</b> من زر «⇄ نسخ وربط» ابعت نسخة من الجهاز اللي سجّلت عليه (واتساب / إيميل)، وعلى الجهاز التاني افتح نفس الزر واختار «دمج نسخة» — بيضيف الجديد ويحدّث المعدّل ويطبّق المحذوف، من غير ما يكرر حاجة.</li>'+
+  '<li><b>المزامنة التلقائية:</b> من «المزيد ← المزامنة» حط رابط Firebase (نفس اللي في برنامج المخازن) وكلمة سر المزامنة على الموبايل والكمبيوتر، وبعد كده أي حاجة تتسجل على جهاز تظهر على التاني لوحدها.</li>'+
+  '<li><b>الربط اليدوي (لو مفيش مزامنة):</b> من زر «⇄ نسخ وربط» ابعت نسخة من الجهاز اللي سجّلت عليه (واتساب / إيميل)، وعلى الجهاز التاني افتح نفس الزر واختار «دمج نسخة» — بيضيف الجديد ويحدّث المعدّل ويطبّق المحذوف، من غير ما يكرر حاجة.</li>'+
   '<li><b>التثبيت كتطبيق:</b> على الكمبيوتر (كروم/إيدج) اضغط زر «⬇ تثبيت على الجهاز» أو أيقونة التثبيت في شريط العنوان. على أندرويد: قائمة كروم ⋮ ← «إضافة إلى الشاشة الرئيسية / تثبيت التطبيق». على الآيفون: من سفاري زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</li>'+
   '<li><b>مهم:</b> احفظ نسخة احتياطية كل أسبوع على الأقل، لأن مسح بيانات المتصفح بيمسح البيانات.</li></ol></div>';
 }
@@ -645,6 +648,81 @@ function syncMenu(){
   const u=o.querySelector('#sUndo');if(u)u.onclick=()=>ask('هترجع البيانات لما قبل آخر استعادة أو دمج، وأي تعديل بعدها هيضيع.','تراجع',()=>{localStorage.setItem(KEY,localStorage.getItem(KEY+'_undo'));localStorage.removeItem(KEY+'_undo');S=load();say('تم التراجع');render()});
 }
 $('#fabSync').onclick=syncMenu;
+
+/* ===================== المزامنة التلقائية بين الأجهزة (Firebase Realtime Database) =====================
+   نفس فكرة برنامج المخازن: كل جهاز بيرفع نسخته وينزّل نسخة التاني ويدمجهم.
+   البيانات بتترفع مشفّرة (AES-GCM) بكلمة سر المزامنة، فاللي يوصل لقاعدة البيانات ميقدرش يقراها. */
+const SYK=KEY+'_sync';
+let SY=(()=>{try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return {}}})();
+if(!SY.node)SY.node='masrofat_lewaa';
+if(!SY.device)SY.device=/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'الموبايل':'الكمبيوتر';
+let syState='off', syMsg='المزامنة مش متشغلة', syBusy=false, syApplying=false, syTimer=null, syKeyC=null;
+function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
+function syEp(){const b=String(SY.url||'').trim().replace(/\/+$/,'');if(!/^https:\/\/[^\/]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(b))return null;
+  const n=String(SY.node||'masrofat_lewaa').replace(/[^a-zA-Z0-9_\-]/g,'')||'masrofat_lewaa';return b+'/'+n+'.json'+(SY.auth?'?auth='+encodeURIComponent(SY.auth):'')}
+const syReady=()=>!CLOUD&&SY.on&&syEp()&&SY.pw;
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const b64u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function syKey(salt){const id=SY.pw+'|'+salt;if(syKeyC&&syKeyC.id===id)return syKeyC.k;
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(SY.pw)),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64u8(salt),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);syKeyC={id,k};return k}
+async function syEncrypt(obj){if(!SY.salt){SY.salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));sySave()}
+  const iv=crypto.getRandomValues(new Uint8Array(12)),k=await syKey(SY.salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj))));
+  return {app:APP,v:1,at:Date.now(),dev:SY.device,salt:SY.salt,iv:u8b64(iv),ct:u8b64(ct)}}
+async function syDecrypt(p){const k=await syKey(p.salt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(p.iv)},k,b64u8(p.ct));return JSON.parse(new TextDecoder().decode(pt))}
+function sySig(o){let h=2166136261;const add=s=>{for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}};
+  o.exp.map(e=>e.id+':'+(e.u||0)).sort().forEach(add);(o.del||[]).slice().sort().forEach(add);(o.codes||[]).map(c=>c.c+':'+c.n+':'+c.t).sort().forEach(add);return h+'/'+o.exp.length}
+function sySet(st,msg){syState=st;syMsg=msg;const p=$('#syPill');if(p){p.hidden=!SY.on;p.className='sypill '+st;p.textContent=st==='ok'?'☁ متزامن':st==='busy'?'⏳ مزامنة…':st==='bad'?'⚠ تعذرت المزامنة':'☁';p.title=msg}
+  const s=$('#syStatus');if(s)s.textContent=msg}
+async function syncNow(manual){
+  if(!syReady()){if(manual)say('اكتب بيانات المزامنة الأول');return}
+  if(syBusy)return;syBusy=true;sySet('busy','جاري المزامنة…');
+  try{
+    const ep=syEp();const r=await fetch(ep,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+    const rem=await r.json();let remote=null;
+    if(rem&&rem.ct){try{remote=await syDecrypt(rem)}catch(e){throw new Error('PW')}
+      if(rem.salt&&rem.salt!==SY.salt){SY.salt=rem.salt;sySave()}}
+    if(remote&&Array.isArray(remote.exp)){remote.exp.forEach(e=>{e.v=+e.v;e.c=+e.c});remote.codes=remote.codes||[];remote.del=remote.del||[];
+      const before=sySig(S);syApplying=true;try{planMerge(remote).apply()}finally{syApplying=false}
+      if(sySig(S)!==before)safeRender()}
+    if(!remote||sySig(S)!==sySig(remote)){const body=await syEncrypt({codes:S.codes,exp:S.exp,del:S.del});
+      const w=await fetch(ep,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!w.ok)throw new Error('HTTP '+w.status)}
+    SY.last=Date.now();SY.dirty=false;sySave();
+    sySet('ok','آخر مزامنة: '+new Date(SY.last).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' · '+fmt(S.exp.length)+' حركة');
+    if(manual)say('تمت المزامنة ✔');
+  }catch(e){const m=e&&e.message==='PW'?'كلمة سر المزامنة مختلفة عن الجهاز التاني — مش هرفع حاجة لحد ما تصلحها':(navigator.onLine===false?'مفيش إنترنت — هتتزامن لوحدها أول ما النت يرجع':'تعذرت المزامنة ('+(e&&e.message||'')+')');
+    sySet('bad',m);if(manual)say(m)}
+  finally{syBusy=false}
+}
+window.syTouched=function(){if(syApplying||!syReady())return;SY.dirty=true;sySave();clearTimeout(syTimer);syTimer=setTimeout(()=>syncNow(false),2500)};
+function vSync(){
+  app.innerHTML='<div class="card" style="max-width:720px"><h2>المزامنة بين الموبايل والكمبيوتر</h2>'+
+  (CLOUD?'<p>النسخة دي متزامنة لوحدها من حسابك في Claude.</p></div>':
+  '<p class="muted" style="margin-top:0">زي برنامج المخازن: حط نفس البيانات دي على الموبايل والكمبيوتر، وأي حاجة تتسجل على جهاز هتظهر على التاني لوحدها خلال ثواني (أو أول ما النت يرجع).</p>'+
+  '<form class="f" id="syF" autocomplete="off">'+
+  '<label class="fl w2">رابط قاعدة بيانات Firebase (نفس اللي في برنامج المخازن)<input class="in" name="url" dir="ltr" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="'+esc(SY.url||'')+'"></label>'+
+  '<label class="fl">اسم المسار (نفسه على كل الأجهزة)<input class="in" name="node" dir="ltr" value="'+esc(SY.node||'masrofat_lewaa')+'"></label>'+
+  '<label class="fl">رمز الأمان Auth (اختياري)<input class="in" name="auth" dir="ltr" type="password" value="'+esc(SY.auth||'')+'"></label>'+
+  '<label class="fl">كلمة سر المزامنة (نفسها على كل الأجهزة)<input class="in" name="pw" type="password" inputmode="numeric" value="'+esc(SY.pw||'')+'" placeholder="مثلاً نفس كلمة سر البيانات"></label>'+
+  '<label class="fl">اسم الجهاز ده<input class="in" name="device" value="'+esc(SY.device||'')+'"></label>'+
+  '</form><div class="acts" style="margin-top:14px"><button class="btn pri" id="syOn">'+(SY.on?'💾 حفظ ومزامنة الآن':'▶ تشغيل المزامنة')+'</button>'+(SY.on?'<button class="btn" id="syGo">🔄 مزامنة الآن</button><button class="btn bad" id="syOff">إيقاف المزامنة</button>':'')+'</div>'+
+  '<p style="margin:12px 0 0"><b>الحالة:</b> <span id="syStatus">'+esc(syMsg)+'</span></p>'+
+  '<p class="muted" style="font-size:13px;margin:8px 0 0">البيانات بتترفع مشفّرة بكلمة سر المزامنة، فمحدش يقدر يقراها من قاعدة البيانات من غيرها. لو نسيت كلمة السر على جهاز، اكتبها تاني هنا.</p></div>');
+  if(CLOUD)return;
+  const f=$('#syF');
+  $('#syOn').onclick=()=>{const url=f.url.value.trim().replace(/\/+$/,'');
+    if(!/^https:\/\/[^\/]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)){say('رابط Firebase مش صحيح');f.url.focus();return}
+    if(String(f.pw.value).trim().length<4){say('اكتب كلمة سر المزامنة (4 حروف أو أرقام على الأقل)');f.pw.focus();return}
+    if(SY.pw!==f.pw.value.trim()){syKeyC=null}
+    Object.assign(SY,{url,node:f.node.value.trim()||'masrofat_lewaa',auth:f.auth.value.trim(),pw:f.pw.value.trim(),device:f.device.value.trim()||SY.device,on:true});sySave();vSync();syncNow(true)};
+  const g=$('#syGo');if(g)g.onclick=()=>syncNow(true);
+  const o=$('#syOff');if(o)o.onclick=()=>{SY.on=false;sySave();sySet('off','المزامنة مش متشغلة');vSync()};
+}
+(function(){const h=document.querySelector('header.top'),ins=$('#btnInstall');const p=document.createElement('button');p.id='syPill';p.type='button';p.className='hbtn sypill';p.hidden=true;p.onclick=()=>go('sync');h.insertBefore(p,ins);
+  if(syReady()){sySet('busy','جاري المزامنة…');setTimeout(()=>syncNow(false),800);setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},45000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});window.addEventListener('online',()=>syncNow(false))}
+  else if(SY.on)sySet('bad','بيانات المزامنة ناقصة');})();
 
 /* التثبيت */
 $('#btnInstall').onclick=async()=>{
