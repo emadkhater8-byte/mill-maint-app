@@ -1,6 +1,6 @@
 // خدمة تشغيل برنامج المصروفات بدون إنترنت — نطاقها masrofat.html فقط ولا تؤثر على باقي البرامج في نفس المستودع
-const CACHE = 'masrofat-v1';
-const CORE = ['./masrofat.html', './masrofat.webmanifest', './icons/masrofat-192.png', './icons/masrofat-512.png'];
+const CACHE = 'masrofat-v2';
+const CORE = ['./masrofat.html', './masrofat.webmanifest', './icons/masrofat-v2-192.png', './icons/masrofat-v2-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
