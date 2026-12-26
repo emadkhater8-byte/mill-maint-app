@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
+<head><script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;var b=document.getElementById('kitInstall');if(b)b.hidden=false});</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#8a4b12"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="المخازن">
 <title>برنامج المخازن</title>
@@ -761,5 +761,15 @@ try{const m=sessionStorage.getItem('kit_msg');if(m){sessionStorage.removeItem('k
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(!A&&C.pwa&&location.protocol.startsWith('http')&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
-</script></body>
+</script><style>#kitInstall{position:fixed;left:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:31;border:0;border-radius:99px;padding:11px 18px;background:#1e7d5e;color:#fff;font:700 14px Cairo,Tahoma,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}@media(max-width:820px){#kitInstall{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}@media print{#kitInstall{display:none!important}}</style>
+<script>(function(){
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+var b=document.createElement('button');b.id='kitInstall';b.type='button';b.textContent='⬇ تثبيت على الجهاز';document.body.appendChild(b);
+window.addEventListener('appinstalled',function(){b.remove()});
+b.onclick=function(){
+  if(window.__bip){var e=window.__bip;window.__bip=null;e.prompt();return}
+  var ios=/iPhone|iPad/.test(navigator.userAgent);
+  alert(ios?'من Safari: دوس زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'من Chrome: دوس ⋮ فوق، ثم «الإرسال والحفظ والمشاركة»، ثم «تثبيت الصفحة كتطبيق».\nولو البرنامج متثبت قبل كده، افتحه من أيقونته.');
+};
+})();</script></body>
 </html>
