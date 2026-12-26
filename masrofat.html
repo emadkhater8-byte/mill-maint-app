@@ -53,6 +53,24 @@ th{background:var(--accent)!important}
 .kpi{border-radius:14px}.card{border-radius:14px}
 .kpi .v{color:var(--head)}
 @media (prefers-color-scheme: dark){.kpi .v{color:var(--ink)}th{background:#173A2E!important}}
+/* جدول التسجيل بشكل الإكسل */
+table.sheet{min-width:980px}
+table.sheet td{padding:0;border:1px solid var(--line);vertical-align:middle}
+table.sheet th{position:sticky;top:0;z-index:1;font-size:13.5px}
+table.sheet td.nm{padding:4px 8px;font-size:13px;min-width:190px;color:var(--muted)}
+table.sheet td.mo{padding:4px 8px;font-size:13px;color:var(--muted);text-align:center;white-space:nowrap}
+table.sheet .gc{width:100%;border:0;background:transparent;padding:7px 8px;font-size:14.5px;min-height:36px;border-radius:0}
+table.sheet .gc:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--input)}
+table.sheet .gc.err{outline:2px solid var(--bad);outline-offset:-2px}
+table.sheet [data-f="c"]{width:70px;text-align:center}
+table.sheet [data-f="v"]{width:120px;text-align:left;font-weight:700}
+table.sheet [data-f="d"]{width:140px}
+table.sheet [data-f="s"]{min-width:240px}
+table.sheet tr.newrow td{background:var(--input)!important}
+table.sheet tbody tr:nth-child(even) td{background:var(--zebra)}
+table.sheet tr.hl td{background:var(--good-bg)!important}
+.xdel{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:6px 10px}
+.xdel:hover{color:var(--bad)}
 #unlock{max-width:460px;margin:30px auto;text-align:center}
 #unlock .in{text-align:center;font-size:20px;letter-spacing:4px}
 main{max-width:1280px;margin:0 auto;padding:18px 16px 110px}
@@ -355,9 +373,72 @@ function readForm(f){
 }
 
 let lastAddedId=null;
-function vAdd(){
+/* ===== شاشة التسجيل بشكل شيت الإكسل «تسجيل المصروفات» ===== */
+const addMode=()=>localStorage.getItem('m_addMode')||'grid';
+function setAddMode(m){localStorage.setItem('m_addMode',m);vAdd()}
+function vAdd(){if(addMode()==='form')return vAddForm();vGrid()}
+function gridMonthDefault(){const now=new Date();if(YEAR===now.getFullYear())return now.getMonth()+1;const ms=rows().map(mon);return ms.length?Math.max(...ms):12}
+function vGrid(){
+  let gm=+sessionStorage.getItem('m_gridM')||gridMonthDefault();
+  const L=rows().filter(e=>mon(e)===gm).sort((a,b)=>a.d.localeCompare(b.d)||(a.u||0)-(b.u||0));
+  const lastD=sessionStorage.getItem('m_lastDate')||(L.length?L[L.length-1].d:today());
+  const opts=S.codes.slice().sort((a,b)=>a.c-b.c).map(c=>'<option value="'+c.c+'">'+esc(c.n)+'</option>').join('');
+  const row=(e,isNew)=>'<tr data-id="'+(e.id||'')+'" class="'+(isNew?'newrow':'')+(e.id&&e.id===lastAddedId?' hl':'')+'">'+
+    '<td><input class="gc" data-f="d" type="date" value="'+esc(e.d||'')+'"></td>'+
+    '<td><input class="gc num cd" data-f="c" inputmode="numeric" list="gCodes" value="'+esc(e.c||'')+'"></td>'+
+    '<td class="nm">'+(e.c?esc(cname(e.c)):'')+'</td>'+
+    '<td><input class="gc" data-f="s" value="'+esc(e.s||'')+'"></td>'+
+    '<td><input class="gc num" data-f="v" inputmode="decimal" value="'+(e.v!=null&&e.v!==''?esc(e.v):'')+'"></td>'+
+    '<td><input class="gc" data-f="doc" value="'+esc(e.doc||'')+'"></td>'+
+    '<td class="mo num">'+(e.d?+e.d.slice(5,7):'')+'</td><td class="mo">'+(e.d?MONTHS[+e.d.slice(5,7)-1]:'')+'</td>'+
+    '<td><input class="gc" data-f="n" value="'+esc(e.n||'')+'"></td>'+
+    '<td class="no-print">'+(isNew?'':'<button class="xdel" title="حذف السطر" tabindex="-1">✕</button>')+'</td></tr>';
+  app.innerHTML=backupBanner()+'<div class="card sheetcard"><h2>سجل المصروفات '+YEAR+'<span class="sp"></span>'+
+   '<label class="no-print" style="font-size:13px;font-weight:600">الشهر <select class="in" id="gM" style="min-height:34px;padding:3px 8px;width:auto">'+MONTHS.map((m,i)=>'<option value="'+(i+1)+'" '+(gm===i+1?'selected':'')+'>'+m+'</option>').join('')+'</select></label>'+
+   '<button class="btn sm no-print" onclick="setAddMode(\'form\')">📝 شكل النموذج</button></h2>'+
+   '<div class="sum" id="gSum"></div>'+
+   '<p class="muted no-print" style="font-size:13px;margin:0 0 8px">اكتب في السطر الأصفر اللي تحت: الكود ← البيان ← القيمة، واضغط <b>Enter</b> يتحفظ ويفتح سطر جديد بنفس التاريخ. أي خانة في سطر قديم تعدّلها بتتحفظ لوحدها. الأسهم ↑↓ بتنقلك بين السطور.</p>'+
+   '<datalist id="gCodes">'+S.codes.map(c=>'<option value="'+c.c+'">'+esc(c.n)+'</option>').join('')+'</datalist>'+
+   '<div class="scroll tall" id="gWrap"><table class="sheet"><thead><tr><th>التاريخ</th><th>الكود</th><th>اسم الحساب</th><th>البيان</th><th class="n">القيمة</th><th>المستند</th><th>الشهر</th><th>اسم الشهر</th><th>ملاحظات</th><th class="no-print"></th></tr></thead><tbody id="gBody">'+
+   L.map(e=>row(e,false)).join('')+row({d:lastD},true)+'</tbody></table></div></div>';
+  const body=$('#gBody'), wrap=$('#gWrap');
+  const sum=()=>{const T=rows().filter(e=>mon(e)===gm);$('#gSum').innerHTML='<span>إجمالي '+MONTHS[gm-1]+': <b class="num">'+fmt(T.reduce((a,e)=>a+e.v,0))+'</b> ج.م</span><span>عدد الحركات: <b class="num">'+T.length+'</b></span><span>إجمالي السنة: <b class="num">'+fmt(outRows().reduce((a,e)=>a+e.v,0))+'</b></span>'};
+  sum();
+  $('#gM').onchange=e=>{sessionStorage.setItem('m_gridM',e.target.value);vGrid()};
+  const read=tr=>{const g=f=>tr.querySelector('[data-f="'+f+'"]').value;const num=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g,'');
+    return {d:g('d'),c:+num(g('c')),s:g('s').trim(),v:parseFloat(num(g('v'))),doc:g('doc').trim(),n:g('n').trim()}};
+  const valid=(r,tr,quiet)=>{let bad=null;if(!r.d)bad=['d','اكتب التاريخ'];else if(!S.codes.some(k=>k.c===r.c))bad=['c','الكود غير موجود'];else if(!r.s)bad=['s','اكتب البيان'];else if(!(r.v>0))bad=['v','اكتب القيمة'];
+    tr.querySelectorAll('.gc').forEach(i=>i.classList.remove('err'));if(bad&&!quiet){const i=tr.querySelector('[data-f="'+bad[0]+'"]');i.classList.add('err');say(bad[1]);i.focus()}return !bad};
+  const fixRow=(tr,r)=>{tr.querySelector('.nm').textContent=r.c?cname(r.c):'';tr.querySelector('.nm').style.color=(r.c&&!S.codes.some(k=>k.c===r.c))?'var(--bad)':'';
+    const mo=tr.querySelectorAll('.mo');mo[0].textContent=r.d?+r.d.slice(5,7):'';mo[1].textContent=r.d?MONTHS[+r.d.slice(5,7)-1]:''};
+  const saveNew=tr=>{const r=read(tr);if(!valid(r,tr))return;r.id=newId();r.u=Date.now();if(!addExp(r))return;lastAddedId=r.id;sessionStorage.setItem('m_lastDate',r.d);
+    say('تم الحفظ ✔ '+money(r.v)+' ج.م — '+cname(r.c));
+    if(mon(r)!==gm||yr(r)!==YEAR){sessionStorage.setItem('m_gridM',mon(r));if(yr(r)!==YEAR)setYear(yr(r));else vGrid();focusNew();return}
+    tr.classList.remove('newrow');tr.dataset.id=r.id;tr.lastElementChild.innerHTML='<button class="xdel" title="حذف السطر" tabindex="-1">✕</button>';
+    body.querySelectorAll('tr.hl').forEach(x=>x.classList.remove('hl'));tr.classList.add('hl');
+    body.insertAdjacentHTML('beforeend',row({d:r.d},true));sum();focusNew()};
+  const focusNew=()=>{const nr=$('#gBody tr.newrow');if(!nr)return;const i=nr.querySelector('[data-f="c"]');i.focus();i.scrollIntoView({block:'nearest'})};
+  body.addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('gc'))return;const tr=t.closest('tr');fixRow(tr,read(tr))});
+  body.addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('gc'))return;const tr=t.closest('tr');if(tr.classList.contains('newrow')){if(t.dataset.f==='d')sessionStorage.setItem('m_lastDate',t.value);return}
+    const x=S.exp.find(q=>q.id===tr.dataset.id);if(!x)return;const r=read(tr);if(!valid(r,tr))return;
+    const changed=['d','c','s','v','doc','n'].some(k=>String(x[k]??'')!==String(r[k]??''));if(!changed)return;
+    const moved=mon(r)!==gm||yr(r)!==YEAR;updateExp(x,r);say('تم حفظ التعديل');sum();if(moved)vGrid()});
+  body.addEventListener('click',e=>{const b=e.target.closest('.xdel');if(!b)return;const tr=b.closest('tr');const x=S.exp.find(q=>q.id===tr.dataset.id);if(!x)return;
+    ask('حذف السطر؟\n'+dfmt(x.d)+' — '+x.s+' — '+fmt(x.v)+' ج.م','حذف',()=>{removeExp(x);tr.remove();sum();say('تم الحذف')},true)});
+  body.addEventListener('keydown',e=>{const t=e.target;if(!t.classList.contains('gc'))return;const tr=t.closest('tr'),cells=[...tr.querySelectorAll('.gc')],i=cells.indexOf(t);
+    if(e.key==='Enter'){e.preventDefault();
+      if(tr.classList.contains('newrow')){if(['v','doc','n'].includes(t.dataset.f)){saveNew(tr);return}
+        const nx=cells[i+1];if(nx){nx.focus();nx.select&&nx.select()}return}
+      t.blur();const nt=tr.nextElementSibling;const n=nt&&nt.querySelectorAll('.gc')[i];if(n){n.focus();n.select&&n.select()}return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(t.dataset.f==='c'&&t.list&&e.altKey)return;e.preventDefault();const o=e.key==='ArrowDown'?tr.nextElementSibling:tr.previousElementSibling;const n=o&&o.querySelectorAll('.gc')[i];if(n){n.focus();n.select&&n.select()}}});
+  window.__dayRefresh=()=>{};
+  wrap.scrollTop=wrap.scrollHeight;
+  if(matchMedia('(min-width:761px)').matches)focusNew();
+}
+
+function vAddForm(){
   const keepDate=sessionStorage.getItem('m_lastDate')||today();
-  app.innerHTML=backupBanner()+'<div class="card"><h2>تسجيل مصروف جديد</h2>'+expForm({d:keepDate,c:'',s:'',v:'',doc:'',n:''})+
+  app.innerHTML=backupBanner()+'<div class="card"><h2>تسجيل مصروف جديد<span class="sp"></span><button class="btn sm no-print" onclick="setAddMode(\'grid\')">📊 شكل الإكسل</button></h2>'+expForm({d:keepDate,c:'',s:'',v:'',doc:'',n:''})+
   '<div class="acts" style="margin-top:14px"><button class="btn pri" id="bSave" style="min-width:160px">💾 حفظ (Enter)</button><button class="btn" id="bClear">مسح الخانات</button><span class="muted" id="dayTot"></span></div></div>'+
   '<div class="card"><h2>حركات نفس اليوم</h2><div id="dayList"></div></div>';
   const f=bindForm(app);
