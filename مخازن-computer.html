@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#8a4b12"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="المخازن">
+<title>برنامج المخازن</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<style>
+/* Layout: right-hand navigation rail + working area; reports render as printable sheets. */
+:root{
+  --bg:#f1f4f3; --surface:#ffffff; --surface2:#f7f9f8; --ink:#14262b; --muted:#5a6c70; --line:#d9e2e0;
+  --accent:#0e6a62; --accent-ink:#ffffff; --accent-soft:#dff0ed;
+  --ok:#1d7a43; --ok-bg:#dff3e6; --warn:#9a5b00; --warn-bg:#fff0cf; --bad:#b3261e; --bad-bg:#fde3e0; --none:#5a6c70; --none-bg:#e9eeed;
+  --font:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e1a1c; --surface:#15262a; --surface2:#1a2e32; --ink:#e5eeed; --muted:#93a9a8; --line:#27393c;
+  --accent:#3cc3b4; --accent-ink:#06211e; --accent-soft:#16383a;
+  --ok:#62d28d; --ok-bg:#16361f; --warn:#f2b84b; --warn-bg:#3a2d12; --bad:#ff8f86; --bad-bg:#3e1c1a; --none:#93a9a8; --none-bg:#22363a; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e1a1c; --surface:#15262a; --surface2:#1a2e32; --ink:#e5eeed; --muted:#93a9a8; --line:#27393c;
+  --accent:#3cc3b4; --accent-ink:#06211e; --accent-soft:#16383a;
+  --ok:#62d28d; --ok-bg:#16361f; --warn:#f2b84b; --warn-bg:#3a2d12; --bad:#ff8f86; --bad-bg:#3e1c1a; --none:#93a9a8; --none-bg:#22363a; color-scheme:dark; }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--surface);border-inline-end:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.brand .logo{width:38px;height:38px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.brand b{font-size:16px;line-height:1.2;display:block}
+.brand small{color:var(--muted);font-size:12px}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+.nav a:hover{background:var(--surface2)}
+.nav a.on{background:var(--accent-soft);color:var(--accent)}
+.nav a .cnt{margin-inline-start:auto;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:0 8px;min-width:22px;text-align:center}
+.nav svg{width:18px;height:18px;flex:none}
+.main{padding:18px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px));min-width:0}
+.main-in{max-width:1180px;margin-inline:auto}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{font-size:22px;margin:0;margin-inline-end:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.bad{color:var(--bad)}
+.btn.sm{padding:3px 10px;font-size:13px}
+.btn svg{width:16px;height:16px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bell{position:relative}
+.bell .n{position:absolute;top:-6px;inset-inline-start:-6px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.banner .btn{margin-inline-start:auto;color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi span{color:var(--muted);font-size:13px;display:block}
+.kpi b{font-size:28px;line-height:1.2}
+.kpi.bad b{color:var(--bad)} .kpi.warn b{color:var(--warn)}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:end}
+.tools label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input[type=number]{width:90px}
+.tools input[type=search]{width:220px;max-width:100%}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 12px;text-align:start;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--surface2);font-size:13px;color:var(--muted);position:sticky;top:0;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:center}
+td small{color:var(--muted);display:block}
+tfoot td{font-weight:700;background:var(--surface2)}
+.badge{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12.5px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)} .b-low{background:var(--warn-bg);color:var(--warn)} .b-out{background:var(--bad-bg);color:var(--bad)} .b-none{background:var(--none-bg);color:var(--none)}
+.row-acts{display:flex;gap:4px;flex-wrap:wrap}
+.bars{display:grid;gap:10px}
+.bar-row{display:grid;grid-template-columns:100px minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:13.5px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--none-bg)}
+.bar i{display:block;height:100%}
+.bar .s-ok{background:var(--ok)} .bar .s-low{background:var(--warn)} .bar .s-out{background:var(--bad)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
+.list{display:grid}
+.list>div{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.list>div:last-child{border-bottom:0}
+.list .grow{flex:1;min-width:0}
+.muted{color:var(--muted)} .empty{padding:26px;text-align:center;color:var(--muted)}
+/* modal + toasts */
+.ov{position:fixed;inset:0;background:rgba(5,15,17,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.modal{background:var(--surface);border-radius:14px;border:1px solid var(--line);width:min(640px,100%);max-height:90vh;overflow:auto;padding:20px}
+.modal h2{margin:0 0 14px;font-size:18px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.form input,.form select,.form textarea{width:100%;color:var(--ink)}
+.form input[type=number]{width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+.seg input{width:auto}
+.acts{display:flex;gap:8px;justify-content:flex-start;margin-top:16px;flex-wrap:wrap}
+#toasts{position:fixed;bottom:max(16px,env(safe-area-inset-bottom,0px));inset-inline-start:16px;display:grid;gap:8px;z-index:60;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast.bad{background:var(--bad);color:#fff}
+.hint{font-size:12.5px;color:var(--muted)}
+.sec-title{font-size:15px;margin:20px 0 8px}
+.rep{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.rep-head{border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+.rep-head .co{font-weight:700;color:var(--muted)} .rep-head h2{margin:2px 0;font-size:20px} .rep-head p{margin:0;color:var(--muted);font-size:13px}
+.rep h3{font-size:15px;margin:18px 0 6px}
+.rep .sign{margin-top:10px;color:var(--ink)}
+.sheet td{height:34px}.sheet td:nth-last-child(2){min-width:90px}.sheet td:last-child{min-width:130px}
+.rep .tw{border-radius:6px}
+#printRoot{display:none}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px max(12px,env(safe-area-inset-left,0px));border-inline-end:0;border-bottom:1px solid var(--line)}
+  .brand{padding:0 6px 0 10px}
+  .nav{display:flex;flex-wrap:wrap;gap:2px}
+  .nav a{padding:7px 10px}
+  .form{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:80px minmax(0,1fr) 90px}
+}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;color:#000;font-size:11pt}
+  .app,#toasts,.ov{display:none!important}
+  #printRoot{display:block!important}
+  #printRoot .rep{border:0;padding:0;background:#fff;color:#000}
+  #printRoot .rep-head{border-color:#000}
+  #printRoot .rep-head p,#printRoot .rep-head .co{color:#333}
+  #printRoot th{background:#e8e8e8!important;color:#000;position:static}
+  #printRoot td,#printRoot th{border:1px solid #888;padding:4px 7px}
+  #printRoot .tw{border:0;overflow:visible}
+  #printRoot tfoot td{background:#f0f0f0!important}
+  #printRoot .badge{background:#fff!important;color:#000!important;border:1px solid #000}
+  #printRoot tr{break-inside:avoid}
+  #printRoot .pb{break-before:page;margin-top:0}
+  #printRoot .sheet td{height:10mm}
+  #printRoot .sign{color:#000}
+  #printRoot thead{display:table-header-group}
+}
+@media (prefers-reduced-motion:no-preference){ .toast{animation:up .2s ease-out} @keyframes up{from{transform:translateY(8px);opacity:0}} }
+</style>
+<style>#kitBar{display:none}
+#kitTop{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;border:0;border-radius:99px;padding:9px 16px;background:var(--accent);color:var(--accent-ink,#fff);font:700 13px Cairo,Tahoma,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+#kitOv{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.kit-box{background:var(--surface,#fff);color:var(--ink,#111);width:min(460px,100%);max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.kit-box h3,.kit-box p{margin:0 0 4px}
+.kit-b{display:block;text-align:center;border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:10px;padding:11px;font:600 14px Cairo,Tahoma,sans-serif;cursor:pointer}
+.kit-b.pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.kit-h{font-size:12.5px;opacity:.75}
+.kit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kit-toast{position:fixed;left:12px;right:12px;bottom:90px;margin:auto;max-width:420px;background:#14262b;color:#fff;padding:10px 14px;border-radius:10px;z-index:120;text-align:center;font:600 13.5px Cairo,Tahoma,sans-serif}
+@media (min-width:600px){#kitOv{align-items:center}.kit-box{border-radius:16px}}
+@media (max-width:820px){
+ #kitTop{display:none}
+ #kitBar{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--surface,#fff);border-top:1px solid var(--line,#ddd);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+ #kitBar button{flex:1;border:0;background:none;color:var(--muted,#667);font:700 12px Cairo,Tahoma,sans-serif;padding:11px 2px;border-radius:10px;cursor:pointer}
+ #kitBar button.on{color:var(--accent);background:rgba(127,127,127,.14)}
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+ .rail .nav{display:none}
+}
+@media print{#kitBar,#kitTop,#kitOv,.kit-toast{display:none!important}body{padding-bottom:0}}
+</style><script>(function(){
+  if(!window.AndroidBridge)return;
+  try{
+    var KEY='warehouse_app_v1';
+    if(!localStorage.getItem(KEY)&&window.AndroidBridge.readState){var s=window.AndroidBridge.readState();if(s&&s.length>10)localStorage.setItem(KEY,s)}
+    var o=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){o.call(this,k,v);if(this===localStorage&&k===KEY){try{window.AndroidBridge.writeState(String(v))}catch(e){}}};
+  }catch(e){}
+})();
+</script></head>
+<body>
+<div class="app" id="app">
+  <aside class="rail">
+    <div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.5L12 12l8.7-4.5M12 22V12"/></svg></div><div><b id="brandName">المخزن</b><small>إدارة المخزون</small></div></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main"><div class="main-in">
+    <div class="top"><h1 id="pageTitle"></h1>
+      <button class="btn bell" id="bellBtn" title="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>الإشعارات<span class="n" id="bellN" hidden>0</span></button>
+      <button class="btn pri" data-act="newMove">+ تسجيل حركة</button>
+    </div>
+    <div id="banner"></div>
+    <div id="view"></div>
+  </div></main>
+</div>
+<div id="printRoot"></div>
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+
+<script>
+const SEED = {"items": [{"id": 1, "cat": "سيور", "name": "سير سلندر", "spec": "نوع B – رقم 200", "brand": "", "unit": "سير", "opening": 12, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 2, "cat": "سيور", "name": "سير هزازات", "spec": "نوع B – رقم 122", "brand": "", "unit": "سير", "opening": 13, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 3, "cat": "سيور", "name": "سير مناخل", "spec": "نوع B – رقم 80", "brand": "", "unit": "سير", "opening": 22, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 4, "cat": "سيور", "name": "سير", "spec": "نوع B – رقم 81", "brand": "", "unit": "سير", "opening": 8, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 5, "cat": "سيور", "name": "سير مناخل", "spec": "نوع B – رقم 75", "brand": "", "unit": "سير", "opening": 12, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 6, "cat": "سيور", "name": "سير مناخل", "spec": "نوع B – رقم 70", "brand": "", "unit": "سير", "opening": 7, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 7, "cat": "سيور", "name": "سير", "spec": "نوع B – رقم 69", "brand": "", "unit": "سير", "opening": 22, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 8, "cat": "سيور", "name": "سير بلاور", "spec": "نوع B – رقم 66", "brand": "", "unit": "سير", "opening": 6, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 9, "cat": "سيور", "name": "سير", "spec": "نوع B – رقم 63", "brand": "", "unit": "سير", "opening": 6, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 10, "cat": "سيور", "name": "سير بريمه دقيق", "spec": "نوع B – رقم 57+52", "brand": "", "unit": "سير", "opening": 15, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 11, "cat": "سيور", "name": "سير ماكينه الدقيق", "spec": "نوع B – رقم 45", "brand": "", "unit": "سير", "opening": 8, "min": null, "note": "", "src": "جرد سيور B – سبتمبر 2024"}, {"id": 12, "cat": "سيور", "name": "سير سواقي", "spec": "نوع C – رقم 132", "brand": "", "unit": "سير", "opening": 23, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 13, "cat": "سيور", "name": "سير سواقي", "spec": "نوع C – رقم 129", "brand": "", "unit": "سير", "opening": 12, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 14, "cat": "سيور", "name": "سير سواقي", "spec": "نوع C – رقم 121+123", "brand": "", "unit": "سير", "opening": 55, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 15, "cat": "سيور", "name": "سير غساله", "spec": "نوع C – رقم 122", "brand": "", "unit": "سير", "opening": 19, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 16, "cat": "سيور", "name": "سير برايم", "spec": "نوع C – رقم 121", "brand": "", "unit": "سير", "opening": 66, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 17, "cat": "سيور", "name": "سير برايم", "spec": "نوع C – رقم 119", "brand": "", "unit": "سير", "opening": 8, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 18, "cat": "سيور", "name": "سير مناول طحن", "spec": "نوع C – رقم 117", "brand": "", "unit": "سير", "opening": 5, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 19, "cat": "سيور", "name": "سير براريم", "spec": "نوع C – رقم 103", "brand": "", "unit": "سير", "opening": 9, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 20, "cat": "سيور", "name": "سير مدشات", "spec": "نوع C – رقم 94", "brand": "", "unit": "سير", "opening": 19, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 21, "cat": "سيور", "name": "سير", "spec": "نوع C – رقم 93", "brand": "", "unit": "سير", "opening": 9, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 22, "cat": "سيور", "name": "سير مناول ساقيه نخاله", "spec": "نوع C – رقم 89", "brand": "", "unit": "سير", "opening": 86, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 23, "cat": "سيور", "name": "سير مناول ساقيه نخاله", "spec": "نوع C – رقم 86", "brand": "", "unit": "سير", "opening": 15, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 24, "cat": "سيور", "name": "سير دنابر", "spec": "نوع C – رقم 81+82", "brand": "", "unit": "سير", "opening": 50, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 25, "cat": "سيور", "name": "سير دنابر", "spec": "نوع C – رقم 80", "brand": "", "unit": "سير", "opening": 20, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 26, "cat": "سيور", "name": "سير", "spec": "نوع C – رقم 79", "brand": "", "unit": "سير", "opening": 33, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 27, "cat": "سيور", "name": "سير فرشه قمح", "spec": "نوع C – رقم 64", "brand": "", "unit": "سير", "opening": 4, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 28, "cat": "سيور", "name": "سير فرشه غسيل", "spec": "نوع C – رقم 63", "brand": "", "unit": "سير", "opening": 14, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 29, "cat": "سيور", "name": "سير غساله", "spec": "نوع C – رقم 57", "brand": "", "unit": "سير", "opening": 9, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 30, "cat": "سيور", "name": "سير مناول", "spec": "نوع C – رقم 53", "brand": "", "unit": "سير", "opening": 20, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 31, "cat": "سيور", "name": "سير مناول", "spec": "نوع C – رقم 52", "brand": "", "unit": "سير", "opening": 8, "min": null, "note": "", "src": "جرد سيور C – سبتمبر 2024"}, {"id": 32, "cat": "سيور", "name": "سير سلندر", "spec": "نوع A – رقم 56", "brand": "", "unit": "سير", "opening": 12, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 33, "cat": "سيور", "name": "سير سلندر", "spec": "نوع A – رقم 55", "brand": "", "unit": "سير", "opening": 6, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 34, "cat": "سيور", "name": "سير", "spec": "نوع A – رقم 52+53", "brand": "", "unit": "سير", "opening": 53, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 35, "cat": "سيور", "name": "مراوح ماتور", "spec": "نوع A", "brand": "", "unit": "سير", "opening": 37, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 36, "cat": "عدد وأدوات", "name": "صاروخ بوش", "spec": "", "brand": "", "unit": "قطعة", "opening": 1, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 37, "cat": "عدد وأدوات", "name": "مفك كهرباء شنيور", "spec": "", "brand": "", "unit": "قطعة", "opening": 1, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 38, "cat": "عدد وأدوات", "name": "شنيور اكنو", "spec": "", "brand": "", "unit": "قطعة", "opening": 1, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 39, "cat": "عدد وأدوات", "name": "طقم مفك عاده", "spec": "", "brand": "", "unit": "قطعة", "opening": 1, "min": null, "note": "", "src": "جرد سيور A – سبتمبر 2024"}, {"id": 40, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 1.5 حصان – السرعة: 56/1400", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 41, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 4 حصان – السرعة: 100/1400", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس) | قيمة إضافية بالملف: 5.5", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 42, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 2 حصان – السرعة: 56/1400", "brand": "", "unit": "ماتور", "opening": 3, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 43, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 1 حصان – السرعة: 29/1400", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 44, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 4/3 – السرعة: 29/1400", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 45, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 3 حصان – السرعة: 65/1400", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 46, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 4 حصان – السرعة: 240/3000", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 47, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 2 حصان – السرعة: 60/1400", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 48, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 1 حصان – السرعة: 200/1400", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 49, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 2/1 – السرعة: 66/1400", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 50, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 4.ك واط – السرعة: 65/2800", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (جيربوكس)", "src": "سجل مواتير 2022 (جيربوكس)"}, {"id": 51, "cat": "مواتير", "name": "محرك فلنشه", "spec": "القدرة: 7.5 حصان – السرعة: 3000لفه", "brand": "", "unit": "ماتور", "opening": 5, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 52, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 5.5 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 6, "min": null, "note": "سجل مواتير 2022 (٢) | قيمة إضافية بالملف: 5.5", "src": "سجل مواتير 2022 (٢)"}, {"id": 53, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 7.5 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 3, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 54, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 4 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 55, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 3 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 4, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 56, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 2 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 9, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 57, "cat": "مواتير", "name": "محرك قاعده فلنشه", "spec": "القدرة: 7.5 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 3, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 58, "cat": "مواتير", "name": "محرك قاعده فلنشه", "spec": "القدرة: 5.5 حصان – السرعة: 950لفه سواقي", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 59, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 5.5 حصان – السرعة: 3000 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 60, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 7.5 حصان – السرعة: 3000 لفه", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 61, "cat": "مواتير", "name": "محرك فلنشه", "spec": "القدرة: 7.5 حصان – السرعة: 1400 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٢)", "src": "سجل مواتير 2022 (٢)"}, {"id": 62, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 25 حصان – السرعة: 1400 لفه", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 63, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 2 حصان – السرعة: 950 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٣) | قيمة إضافية بالملف: 5.5", "src": "سجل مواتير 2022 (٣)"}, {"id": 64, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 15 حصان – السرعة: 950 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 65, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 30 حصان – السرعة: 1400 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 66, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 20 حصان – السرعة: 1400 لفه", "brand": "", "unit": "ماتور", "opening": 4, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 67, "cat": "مواتير", "name": "محرك قاعده", "spec": "القدرة: 30 حصان – السرعة: 3000 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 68, "cat": "مواتير", "name": "موتور مياه", "spec": "القدرة: 1 حصان – السرعة: 3000/220 لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 69, "cat": "مواتير", "name": "موتور مياه", "spec": "القدرة: 10 حصان – السرعة: 3000 لفه", "brand": "", "unit": "ماتور", "opening": 3, "min": null, "note": "سجل مواتير 2022 (٣)", "src": "سجل مواتير 2022 (٣)"}, {"id": 70, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 3 حصان – السرعة: 160 لفه", "brand": "", "unit": "ماتور", "opening": 4, "min": null, "note": "سجل مواتير يوليو 2023", "src": "سجل مواتير يوليو 2023"}, {"id": 71, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 4 حصان – السرعة: 161 لفه", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير يوليو 2023 | قيمة إضافية بالملف: 5.5", "src": "سجل مواتير يوليو 2023"}, {"id": 72, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 3 حصان – السرعة: 130لفه", "brand": "", "unit": "ماتور", "opening": 5, "min": null, "note": "سجل مواتير يوليو 2023", "src": "سجل مواتير يوليو 2023"}, {"id": 73, "cat": "مواتير", "name": "ماتور جيربوكس", "spec": "القدرة: 4 حصان – السرعة: 156لفه", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير يوليو 2023", "src": "سجل مواتير يوليو 2023"}, {"id": 74, "cat": "مواتير", "name": "ماتور الونش", "spec": "", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير يوليو 2023", "src": "سجل مواتير يوليو 2023"}, {"id": 75, "cat": "مواتير", "name": "ماتور هزازات", "spec": "القدرة: 1.5 حصان", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 76, "cat": "مواتير", "name": "ماتور هزازات", "spec": "القدرة: 0.55 حصان", "brand": "", "unit": "ماتور", "opening": 6, "min": null, "note": "سجل مواتير 2018 | قيمة إضافية بالملف: 5.5 | تم دمج 3 سطور متطابقة", "src": "سجل مواتير 2018"}, {"id": 79, "cat": "مواتير", "name": "ماتور هزازات", "spec": "القدرة: 0.37 حصان", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 80, "cat": "مواتير", "name": "ماتور منخل", "spec": "القدرة: 7.5 حصان – السرعة: 950 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 81, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 5.5 حصان – السرعة: 980 لفة", "brand": "", "unit": "ماتور", "opening": 4, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 82, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 4 حصان – السرعة: 980 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 83, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 5.5 حصان – السرعة: 2890 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 84, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 7.5 حصان – السرعة: 960 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 85, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 3 حصان – السرعة: 940 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 86, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 5.5 حصان – السرعة: 2850 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 87, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 3 حصان – السرعة: 1400 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 88, "cat": "مواتير", "name": "ماتور", "spec": "القدرة: 2 حصان – السرعة: 1400 لفة", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 89, "cat": "مواتير", "name": "ماتور مياه", "spec": "السرعة: 1 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 90, "cat": "مواتير", "name": "ماتور اكليز", "spec": "القدرة: 3.5 حصان – السرعة: 65 لفة", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 91, "cat": "مواتير", "name": "ماتور اكليز", "spec": "القدرة: 2 حصان – السرعة: 900 لفة", "brand": "", "unit": "ماتور", "opening": 6, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 92, "cat": "مواتير", "name": "ماتور اكليز", "spec": "القدرة: 2 حصان – السرعة: 980 لفة", "brand": "", "unit": "ماتور", "opening": 2, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 93, "cat": "مواتير", "name": "ماتور فراقه", "spec": "القدرة: 5.5 حصان", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018", "src": "سجل مواتير 2018"}, {"id": 94, "cat": "مواتير", "name": "ماتور ونش", "spec": "القدرة: تالف", "brand": "", "unit": "ماتور", "opening": 1, "min": null, "note": "سجل مواتير 2018 | مكتوب بالملف: تالف", "src": "سجل مواتير 2018"}, {"id": 95, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 20 سم – قطر داخلي 32 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 7, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 96, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 20 سم – قطر داخلي 40 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023 | قيمة إضافية بالملف: 5.5", "src": "سجل الطنابير 2023"}, {"id": 97, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 20 سم – قطر داخلي 50 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 98, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 14 سم – قطر داخلي 23.4 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 4, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 99, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 15 سم – قطر داخلي 24 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 100, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 15 سم – قطر داخلي 47.5 مم – 3 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 101, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 14 سم – قطر داخلي 45 مم – 3 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 102, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 12 سم – قطر داخلي 41 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 103, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 10 سم – قطر داخلي 37 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 3, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 104, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 9 سم – قطر داخلي 37 مم – 2 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 105, "cat": "طنابير", "name": "طنبور C", "spec": "قطر خارجي 10 سم – قطر داخلي 37 مم – 1 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 106, "cat": "طنابير", "name": "طنبور B", "spec": "قطر خارجي 20 سم – قطر داخلي 45 مم – 4 مجرة", "brand": "", "unit": "طنبور", "opening": 2, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 107, "cat": "طنابير", "name": "طنبور B", "spec": "قطر خارجي 17 سم – قطر داخلي 4.6 مم – 5 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 108, "cat": "طنابير", "name": "طنبور B", "spec": "قطر خارجي 15.5 سم – قطر داخلي 47.5 مم – 5 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 109, "cat": "طنابير", "name": "طنبور B", "spec": "قطر خارجي 12.5 سم – قطر داخلي 4.6 مم – 5 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 110, "cat": "طنابير", "name": "طنبور B", "spec": "قطر خارجي 12.5 سم – قطر داخلي 37.6 مم – 3 مجرة", "brand": "", "unit": "طنبور", "opening": 1, "min": null, "note": "سجل الطنابير 2023", "src": "سجل الطنابير 2023"}, {"id": 111, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 63", "brand": "", "unit": "قطعة", "opening": 51, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 112, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 70", "brand": "", "unit": "قطعة", "opening": 45, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 113, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 76", "brand": "", "unit": "قطعة", "opening": 50, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 114, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 83", "brand": "", "unit": "قطعة", "opening": 35, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 115, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 90", "brand": "", "unit": "قطعة", "opening": 8, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 116, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 108", "brand": "", "unit": "قطعة", "opening": 47, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 117, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 102", "brand": "", "unit": "قطعة", "opening": 105, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 118, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 115", "brand": "", "unit": "قطعة", "opening": 50, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 119, "cat": "كاوتش", "name": "كاوتش بنور", "spec": "مقاس 125", "brand": "", "unit": "قطعة", "opening": 57, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 120, "cat": "كاوتش", "name": "كاوتش بنور اكاليز", "spec": "مقاس 140", "brand": "", "unit": "قطعة", "opening": 80, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 121, "cat": "كاوتش", "name": "طبه", "spec": "مقاس 15", "brand": "", "unit": "قطعة", "opening": 65, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 122, "cat": "كاوتش", "name": "كاوتش من الشركه", "spec": "", "brand": "", "unit": "قطعة", "opening": 0, "min": null, "note": "سجل الكاوتش 2018", "src": ""}, {"id": 127, "cat": "رولمان بلي", "name": "بلي مواتير مناخل", "spec": "رقم 6039", "brand": "ZXL", "unit": "قطعة", "opening": 3, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 128, "cat": "رولمان بلي", "name": "بلي +جلبه مناخل", "spec": "رقم 6039", "brand": "NSK", "unit": "قطعة", "opening": 1, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 129, "cat": "رولمان بلي", "name": "بلي مواتير مناخل", "spec": "رقم 6039", "brand": "FBG", "unit": "قطعة", "opening": 1, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 130, "cat": "رولمان بلي", "name": "بلي +جلبه مناخل", "spec": "رقم 6039", "brand": "FKA", "unit": "قطعة", "opening": 2, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 131, "cat": "رولمان بلي", "name": "بلي مواتير مناخل", "spec": "رقم 3610", "brand": "NSK", "unit": "قطعة", "opening": 1, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 132, "cat": "رولمان بلي", "name": "جلبه مواتير مناخل", "spec": "رقم 3610", "brand": "NTN", "unit": "قطعة", "opening": 1, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 149, "cat": "رولمان بلي", "name": "بلي مواتير مناخل", "spec": "رقم 6202", "brand": "NTN", "unit": "قطعة", "opening": 1, "min": null, "note": "سجل البلي 2018", "src": "سجل البلي 2018"}, {"id": 156, "cat": "رولمان بلي", "name": "بليه البنوماتك", "spec": "رقم 6316", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 157, "cat": "رولمان بلي", "name": "جبله فرش او دنابر", "spec": "رقم 316", "brand": "", "unit": "قطعة", "opening": 5, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 158, "cat": "رولمان بلي", "name": "بليه ماتور 30حصان", "spec": "رقم 6311", "brand": "", "unit": "قطعة", "opening": 9, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 159, "cat": "رولمان بلي", "name": "بليه ماتور 25حصان", "spec": "رقم 6315", "brand": "", "unit": "قطعة", "opening": 0, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 160, "cat": "رولمان بلي", "name": "بليه ماتور 20حصان", "spec": "رقم 6310", "brand": "", "unit": "قطعة", "opening": 5, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 161, "cat": "رولمان بلي", "name": "بليه ماتور 20حصان", "spec": "رقم 6309", "brand": "", "unit": "قطعة", "opening": 4, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 162, "cat": "رولمان بلي", "name": "بليه ماتور 5.5حصان", "spec": "رقم 6308", "brand": "", "unit": "قطعة", "opening": 5, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 163, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6307", "brand": "", "unit": "قطعة", "opening": 7, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 164, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6306", "brand": "", "unit": "قطعة", "opening": 9, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 165, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6305", "brand": "", "unit": "قطعة", "opening": 21, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 166, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6304", "brand": "", "unit": "قطعة", "opening": 7, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 167, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6211", "brand": "", "unit": "قطعة", "opening": 8, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 168, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6209", "brand": "", "unit": "قطعة", "opening": 4, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 169, "cat": "رولمان بلي", "name": "بليه ماتور مناخل", "spec": "رقم 6208", "brand": "", "unit": "قطعة", "opening": 5, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 170, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6207", "brand": "", "unit": "قطعة", "opening": 10, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 171, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6206", "brand": "", "unit": "قطعة", "opening": 21, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 172, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6205", "brand": "", "unit": "قطعة", "opening": 12, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 173, "cat": "رولمان بلي", "name": "بليه ماتور جريبوكس", "spec": "رقم 6204", "brand": "", "unit": "قطعة", "opening": 9, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 174, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6006", "brand": "", "unit": "قطعة", "opening": 10, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 175, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6005", "brand": "", "unit": "قطعة", "opening": 4, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 176, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 6004", "brand": "", "unit": "قطعة", "opening": 15, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 177, "cat": "رولمان بلي", "name": "بليه مدشات او سواقي بجلبه", "spec": "رقم 1211", "brand": "", "unit": "قطعة", "opening": 10, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 178, "cat": "رولمان بلي", "name": "بليه", "spec": "رقم 22309", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 179, "cat": "رولمان بلي", "name": "جلبهH", "spec": "رقم 211", "brand": "", "unit": "قطعة", "opening": 11, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 180, "cat": "رولمان بلي", "name": "بليه c3 مواتير", "spec": "رقم 1216", "brand": "", "unit": "قطعة", "opening": 7, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 181, "cat": "رولمان بلي", "name": "بليه مواتير", "spec": "رقم 2211", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 182, "cat": "رولمان بلي", "name": "بليه مناخل", "spec": "رقم 22312", "brand": "", "unit": "قطعة", "opening": 1, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 183, "cat": "رولمان بلي", "name": "بليه درافيل", "spec": "رقم 22315", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "مستعمل", "src": "جرد البلي (الأحدث)"}, {"id": 184, "cat": "رولمان بلي", "name": "بليه درافيل", "spec": "رقم 22315", "brand": "", "unit": "قطعة", "opening": 0, "min": null, "note": "جديد", "src": "جرد البلي (الأحدث)"}, {"id": 185, "cat": "رولمان بلي", "name": "بليه بلومتك", "spec": "رقم 6316", "brand": "", "unit": "قطعة", "opening": 0, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 186, "cat": "رولمان بلي", "name": "بليه مناخل", "spec": "رقم 30206", "brand": "", "unit": "قطعة", "opening": 6, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 187, "cat": "رولمان بلي", "name": "بليه NU204", "spec": "رقم NU204", "brand": "", "unit": "قطعة", "opening": 8, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 188, "cat": "رولمان بلي", "name": "بليه حدافه المنخل", "spec": "رقم 22318", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 189, "cat": "رولمان بلي", "name": "بليه حدافه المنخل", "spec": "رقم 22318", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "هندي 20/10/2023", "src": "جرد البلي (الأحدث)"}, {"id": 190, "cat": "رولمان بلي", "name": "كرسي بليه دنابر", "spec": "رقم F212", "brand": "", "unit": "قطعة", "opening": 2, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 191, "cat": "رولمان بلي", "name": "بليه دنابر", "spec": "رقم ucF212", "brand": "", "unit": "قطعة", "opening": 8, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 192, "cat": "رولمان بلي", "name": "كرسي", "spec": "رقم F206", "brand": "", "unit": "قطعة", "opening": 8, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 193, "cat": "رولمان بلي", "name": "بليه فرشه النخاله الخشنه الجديده", "spec": "رقم F210", "brand": "", "unit": "قطعة", "opening": 11, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 194, "cat": "رولمان بلي", "name": "بليه فرشه النخاله الخشنه الجديده", "spec": "رقم F210", "brand": "", "unit": "قطعة", "opening": 6, "min": null, "note": "مستعمل", "src": "جرد البلي (الأحدث)"}, {"id": 195, "cat": "رولمان بلي", "name": "كرسي UC", "spec": "رقم F210", "brand": "", "unit": "قطعة", "opening": 7, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 196, "cat": "رولمان بلي", "name": "بليه دنابر", "spec": "رقم F210", "brand": "", "unit": "قطعة", "opening": 16, "min": null, "note": "6 مستعمل", "src": "جرد البلي (الأحدث)"}, {"id": 197, "cat": "رولمان بلي", "name": "بليه+كرسيUCF", "spec": "رقم 208", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 198, "cat": "رولمان بلي", "name": "كرسي UC", "spec": "رقم 208", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 199, "cat": "رولمان بلي", "name": "بليه دنابر", "spec": "رقم F208", "brand": "", "unit": "قطعة", "opening": 5, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 200, "cat": "رولمان بلي", "name": "بليه البريمه الثلاثيه", "spec": "رقم F207", "brand": "", "unit": "قطعة", "opening": 3, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 201, "cat": "رولمان بلي", "name": "بليه", "spec": "رقم F207", "brand": "", "unit": "قطعة", "opening": 9, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 202, "cat": "رولمان بلي", "name": "بليه", "spec": "رقم 1216", "brand": "", "unit": "قطعة", "opening": 4, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}, {"id": 203, "cat": "رولمان بلي", "name": "بليه", "spec": "رقم F206", "brand": "", "unit": "قطعة", "opening": 7, "min": null, "note": "", "src": "جرد البلي (الأحدث)"}], "moves": [{"item": 1, "date": "2024-09-30", "type": "in", "qty": 100, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 1}, {"item": 1, "date": "2024-09-30", "type": "out", "qty": 69, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 2}, {"item": 4, "date": "2024-09-30", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 3}, {"item": 5, "date": "2024-09-30", "type": "out", "qty": 4, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 4}, {"item": 7, "date": "2024-09-30", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 5}, {"item": 8, "date": "2024-09-30", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 6}, {"item": 9, "date": "2024-09-30", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 7}, {"item": 14, "date": "2024-09-30", "type": "out", "qty": 6, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 8}, {"item": 16, "date": "2024-09-30", "type": "out", "qty": 4, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 9}, {"item": 22, "date": "2024-09-30", "type": "out", "qty": 5, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 10}, {"item": 122, "date": "2018-05-19", "type": "in", "qty": 40, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 11}, {"item": 122, "date": "2018-05-19", "type": "out", "qty": 40, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 12}, {"item": 156, "date": "2026-11-18", "type": "out", "qty": 3, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 14}, {"item": 158, "date": "2026-11-18", "type": "in", "qty": 5, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 15}, {"item": 158, "date": "2026-11-18", "type": "out", "qty": 9, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 16}, {"item": 159, "date": "2026-11-18", "type": "in", "qty": 2, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 17}, {"item": 161, "date": "2026-11-18", "type": "in", "qty": 5, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 18}, {"item": 161, "date": "2026-11-18", "type": "out", "qty": 4, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 19}, {"item": 162, "date": "2026-11-18", "type": "in", "qty": 5, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 20}, {"item": 162, "date": "2026-11-18", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 21}, {"item": 164, "date": "2026-11-18", "type": "in", "qty": 5, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 22}, {"item": 164, "date": "2026-11-18", "type": "out", "qty": 14, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 23}, {"item": 169, "date": "2026-11-18", "type": "in", "qty": 10, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 24}, {"item": 169, "date": "2026-11-18", "type": "out", "qty": 5, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 25}, {"item": 170, "date": "2026-11-18", "type": "out", "qty": 6, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 26}, {"item": 172, "date": "2026-11-18", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 27}, {"item": 173, "date": "2026-11-18", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 28}, {"item": 175, "date": "2026-11-18", "type": "in", "qty": 5, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 29}, {"item": 178, "date": "2026-11-18", "type": "out", "qty": 2, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 30}, {"item": 185, "date": "2025-09-01", "type": "in", "qty": 2, "person": "", "note": "وارد (مستورد من الإكسل)", "id": 31}, {"item": 185, "date": "2025-09-01", "type": "out", "qty": 1, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 32}, {"item": 186, "date": "2026-11-18", "type": "out", "qty": 6, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 33}, {"item": 193, "date": "2026-11-18", "type": "out", "qty": 1, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 34}, {"item": 196, "date": "2026-11-18", "type": "out", "qty": 3, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 35}, {"item": 200, "date": "2026-11-18", "type": "out", "qty": 1, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 36}, {"item": 203, "date": "2026-11-18", "type": "out", "qty": 1, "person": "", "note": "منصرف (مستورد من الإكسل)", "id": 37}]};
+const KEY = 'warehouse_app_v1';
+const TYPES = {in:'وارد', out:'منصرف', adj:'تسوية جرد'};
+const STL = {ok:'متوفر', low:'ناقص', out:'نافد', none:'بدون حد'};
+const NAV = [['dashboard','الرئيسية','M3 12l9-9 9 9M5 10v10h14V10'],['items','الأصناف','M21 8l-9-5-9 5v8l9 5 9-5zM3.3 7.5L12 12l8.7-4.5M12 22V12'],['stocktake','الجرد','M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11'],['moves','حركة المخزون','M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4'],['limits','حدود النقص','M4 6h16M4 12h10M4 18h6'],['reports','التقارير','M9 17v-6m4 6V7m4 10v-3M4 21h16V3H4z'],['dups','مراجعة المكرر','M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h8M8 4a2 2 0 012-2h6l4 4v8M10 12h8M10 16h5','h'],['settings','الإعدادات والنسخ','M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z']];
+
+/* ---------- state ---------- */
+let S, B = {}, storageOk = true;
+/* تتبّع تعديل كل صنف وحركة حتى يعمل الدمج بين الأجهزة */
+let __prev=null,__ps='';
+const __sig=x=>JSON.stringify(x,(k,v)=>k==='u'?undefined:v);
+function __snap(){__prev=new Map();[...S.items,...S.moves].forEach(x=>__prev.set(x.uid,__sig(x)));__ps=JSON.stringify(S.settings)}
+function __track(){
+  const first=!__prev,now=Date.now(),seen=new Set();S.del=S.del||{};
+  const go=(a,p)=>a.forEach(x=>{if(!x.uid)x.uid=first?p+x.id:p+now.toString(36)+Math.random().toString(36).slice(2,8);
+    if(!first&&__prev.get(x.uid)!==__sig(x))x.u=now;seen.add(x.uid)});
+  go(S.items,'i');go(S.moves,'v');
+  if(!first){__prev.forEach((v,k)=>{if(!seen.has(k))S.del[k]=now});if(__ps!==JSON.stringify(S.settings))S.su=now}
+  __snap();
+}
+function fresh(){
+  const mi = Math.max(0,...SEED.items.map(i=>i.id)), mm = Math.max(0,...SEED.moves.map(i=>i.id));
+  return {items:SEED.items.map(x=>({...x})), moves:SEED.moves.map(x=>({...x})),
+    settings:{company:'مخزن قطع الغيار', defaultMin:2, catMin:{'سيور':5,'رولمان بلي':3,'مواتير':0,'طنابير':0,'كاوتش':10,'عدد وأدوات':0},
+      cats:['سيور','مواتير','طنابير','كاوتش','رولمان بلي','عدد وأدوات'], sound:true, sys:false, startup:true},
+    nid:{item:mi+1, move:mm+1}};
+}
+function load(){ try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){ storageOk=false; } return null; }
+function save(){ __track(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ storageOk=false; } }
+function calc(){
+  B = {};
+  S.items.forEach(i=>B[i.id]={bal:+i.opening||0,in:0,out:0});
+  S.moves.forEach(m=>{ const b=B[m.item]; if(!b) return; const q=+m.qty||0;
+    if(m.type==='in'){b.bal+=q;b.in+=q} else if(m.type==='out'){b.bal-=q;b.out+=q} else b.bal+=q; });
+}
+function effMin(i){ if(i.min!==null && i.min!==undefined && i.min!=='') return +i.min; const c=S.settings.catMin[i.cat]; return (c!==undefined && c!==null && c!=='') ? +c : +S.settings.defaultMin; }
+function status(i){ const m=effMin(i), b=B[i.id].bal; if(!(m>0)) return 'none'; if(b<=0) return 'out'; if(b<=m) return 'low'; return 'ok'; }
+function shortages(){ return S.items.filter(i=>{const s=status(i);return s==='low'||s==='out'}).sort((a,b)=>(status(a)==='out'?0:1)-(status(b)==='out'?0:1) || (B[a.id].bal-effMin(a))-(B[b.id].bal-effMin(b))); }
+function commit(){ calc(); save(); renderChrome(); }
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const today = ()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd = iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; };
+const label = i=> i.name + (i.spec?' — '+i.spec:'') + (i.brand?' ['+i.brand+']':'');
+const badge = st=>`<span class="badge b-${st}">${STL[st]}</span>`;
+const itemById = id=>S.items.find(i=>i.id===+id);
+function toast(msg,kind){ const t=document.createElement('div'); t.className='toast '+(kind||''); t.textContent=msg; $('#toasts').append(t); setTimeout(()=>t.remove(),kind==='bad'?7000:3500); }
+function beep(){ if(!S.settings.sound) return; try{ const c=new (window.AudioContext||window.webkitAudioContext)(); [880,660].forEach((f,k)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.15,c.currentTime+k*.18);o.start(c.currentTime+k*.18);o.stop(c.currentTime+k*.18+.15);}); }catch(e){} }
+function sysNotify(t,b){ try{ if(S.settings.sys && 'Notification' in window && Notification.permission==='granted') new Notification(t,{body:b}); }catch(e){} }
+function download(name,text,type){ window.__save(name,text,type); return; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.append(a); a.click(); a.remove(); }
+function modal(html){ $('#modalRoot').innerHTML=`<div class="ov"><div class="modal" role="dialog">${html}</div></div>`; const f=$('#modalRoot input:not([type=radio]):not([type=hidden]),#modalRoot select'); if(f) f.focus(); }
+function closeModal(){ $('#modalRoot').innerHTML=''; }
+function confirmBox(msg,fn,okText){ modal(`<h2>تأكيد</h2><p>${esc(msg)}</p><div class="acts"><button class="btn bad" id="cfOk">${okText||'نعم، تنفيذ'}</button><button class="btn" data-act="closeModal">إلغاء</button></div>`); $('#cfOk').onclick=()=>{closeModal();fn();}; }
+const ic = p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const catOpts = (sel,all)=> (all?`<option value="">كل الفئات</option>`:'')+S.settings.cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
+
+/* ---------- UI state ---------- */
+const ui = {view:'dashboard', items:{q:'',cat:'',st:''}, moves:{from:'',to:'',type:'',cat:'',q:''}, limits:{q:'',cat:'',st:''}, st:{q:'',cat:'',only:false}, dup:{cat:'رولمان بلي'}, rep:{kind:'inventory',from:'',to:'',cat:'',st:'',item:'',type:''}};
+
+function renderChrome(){
+  $('#brandName').textContent = S.settings.company;
+  document.title = S.settings.company + ' – برنامج المخازن';
+  const n = shortages().length;
+  $('#nav').innerHTML = NAV.filter(x=>x[3]!=='h').map(([id,t,p])=>`<a href="#${id}" class="${ui.view===id?'on':''}">${ic(p)}${t}${id==='dashboard'&&n?`<span class="cnt">${n}</span>`:''}</a>`).join('');
+  $('#pageTitle').textContent = NAV.find(x=>x[0]===ui.view)[1];
+  const bn=$('#bellN'); bn.hidden=!n; bn.textContent=n;
+  const outs = shortages().filter(i=>status(i)==='out').length;
+  $('#banner').innerHTML = n ? `<div class="banner" role="alert"><span>تنبيه: ${n} صنف وصل لحد النقص${outs?` (منها ${outs} نافد تمامًا)`:''}</span><button class="btn" data-act="alerts">عرض النواقص</button></div>` : '';
+  if(!storageOk) $('#banner').innerHTML += `<div class="banner">تعذر حفظ البيانات في هذا المتصفح. صدّر نسخة احتياطية من صفحة الإعدادات.</div>`;
+}
+function go(){ const v=(location.hash||'#dashboard').slice(1); ui.view = NAV.some(x=>x[0]===v)?v:'dashboard'; renderChrome(); views[ui.view](); window.scrollTo(0,0); }
+function refresh(){ renderChrome(); views[ui.view](); }
+
+/* ---------- views ---------- */
+const views = {};
+views.dashboard = ()=>{
+  const all=S.items, st={ok:0,low:0,out:0,none:0}; all.forEach(i=>st[status(i)]++);
+  const total=all.reduce((a,i)=>a+B[i.id].bal,0);
+  const cats=S.settings.cats.map(c=>{const li=all.filter(i=>i.cat===c);const s={ok:0,low:0,out:0,none:0};li.forEach(i=>s[status(i)]++);return {c,n:li.length,s}}).filter(x=>x.n);
+  const sh=shortages().slice(0,8);
+  const rec=[...S.moves].sort((a,b)=>(b.date.localeCompare(a.date))||b.id-a.id).slice(0,8);
+  $('#view').innerHTML = `
+  <div class="grid kpis">
+    <div class="kpi"><span>عدد الأصناف</span><b>${nf(all.length)}</b></div>
+    <div class="kpi"><span>إجمالي القطع في المخزن</span><b>${nf(total)}</b></div>
+    <div class="kpi warn"><span>أصناف ناقصة</span><b>${st.low}</b></div>
+    <div class="kpi bad"><span>أصناف نافدة</span><b>${st.out}</b></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h2>أحدث النواقص</h2>
+      ${sh.length?`<div class="list">${sh.map(i=>`<div><div class="grow"><b>${esc(i.name)}</b> <span class="muted">${esc(i.spec)}</span><small class="muted" style="display:block">الرصيد ${nf(B[i.id].bal)} · الحد ${nf(effMin(i))}</small></div>${badge(status(i))}<button class="btn sm" data-act="moveFor" data-id="${i.id}" data-t="in">وارد</button></div>`).join('')}</div>${shortages().length>8?`<p><button class="btn sm" data-act="alerts">كل النواقص (${shortages().length})</button></p>`:''}`:'<div class="empty">لا توجد نواقص حاليًا</div>'}
+    </div>
+    <div class="card"><h2>حالة المخزون حسب الفئة</h2>
+      <div class="bars">${cats.map(x=>`<div class="bar-row"><b>${esc(x.c)}</b><div class="bar" title="${x.n} صنف"><i class="s-out" style="width:${x.s.out/x.n*100}%"></i><i class="s-low" style="width:${x.s.low/x.n*100}%"></i><i class="s-ok" style="width:${x.s.ok/x.n*100}%"></i></div><span class="muted">${x.n} صنف${x.s.out+x.s.low?` · ${x.s.out+x.s.low} ناقص`:''}</span></div>`).join('')}</div>
+      <div class="legend"><span><i style="background:var(--bad)"></i>نافد</span><span><i style="background:var(--warn)"></i>ناقص</span><span><i style="background:var(--ok)"></i>متوفر</span><span><i style="background:var(--none-bg)"></i>بدون حد</span></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>آخر الحركات</h2>
+    ${rec.length?`<div class="tw"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th class="num">الكمية</th><th>المستلم / ملاحظة</th></tr></thead><tbody>${rec.map(m=>{const i=itemById(m.item);return `<tr><td>${fd(m.date)}</td><td>${TYPES[m.type]}</td><td>${i?esc(label(i)):'<span class="muted">صنف محذوف</span>'}</td><td class="num">${nf(m.qty)}</td><td>${esc(m.person||m.note||'')}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">لم تُسجل حركات بعد</div>'}
+  </div>`;
+};
+
+function itemsFiltered(f){ const q=(f.q||'').trim().toLowerCase(); return S.items.filter(i=>(!f.cat||i.cat===f.cat)&&(!f.st||status(i)===f.st)&&(!q||(label(i)+' '+i.note+' '+i.cat).toLowerCase().includes(q))); }
+views.items = ()=>{
+  const f=ui.items;
+  $('#view').innerHTML = `
+  <div class="tools">
+    <label>بحث<input type="search" id="fq" value="${esc(f.q)}" placeholder="اسم، رقم، مقاس…"></label>
+    <label>الفئة<select id="fcat">${catOpts(f.cat,true)}</select></label>
+    <label>الحالة<select id="fst"><option value="">الكل</option>${['out','low','ok','none'].map(s=>`<option value="${s}" ${f.st===s?'selected':''}>${STL[s]}</option>`).join('')}</select></label>
+    <span style="margin-inline-start:auto"></span>
+    <a class="btn" href="#dups">مراجعة المكرر</a>
+    <button class="btn" data-act="printItems">${ic('M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z')}طباعة</button>
+    <button class="btn pri" data-act="newItem">+ صنف جديد</button>
+  </div><div id="body"></div>`;
+  $('#fq').oninput=e=>{f.q=e.target.value;itemsBody()}; $('#fcat').onchange=e=>{f.cat=e.target.value;itemsBody()}; $('#fst').onchange=e=>{f.st=e.target.value;itemsBody()};
+  itemsBody();
+};
+function itemsBody(){
+  const list=itemsFiltered(ui.items);
+  $('#body').innerHTML = list.length?`<div class="tw"><table><thead><tr><th>الصنف</th><th>الفئة</th><th class="num">الرصيد</th><th class="num">حد النقص</th><th>الحالة</th><th></th></tr></thead><tbody>${list.map(i=>`<tr><td><b>${esc(i.name)}</b><small>${esc(i.spec)}${i.brand?' · '+esc(i.brand):''}${i.note?' · '+esc(i.note):''}</small></td><td>${esc(i.cat)}</td><td class="num"><b>${nf(B[i.id].bal)}</b> <span class="muted">${esc(i.unit||'')}</span></td><td class="num">${effMin(i)>0?nf(effMin(i)):'—'}</td><td>${badge(status(i))}</td><td><div class="row-acts"><button class="btn sm" data-act="moveFor" data-id="${i.id}" data-t="in">وارد</button><button class="btn sm" data-act="moveFor" data-id="${i.id}" data-t="out">صرف</button><button class="btn sm" data-act="ledger" data-id="${i.id}">كشف</button><button class="btn sm" data-act="editItem" data-id="${i.id}">تعديل</button><button class="btn sm bad" data-act="delItem" data-id="${i.id}">حذف</button></div></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">${list.length} صنف</td><td class="num">${nf(list.reduce((a,i)=>a+B[i.id].bal,0))}</td><td colspan="3"></td></tr></tfoot></table></div>`:'<div class="card empty">لا توجد أصناف مطابقة</div>';
+}
+
+function movesFiltered(f){ const q=(f.q||'').trim().toLowerCase();
+  return S.moves.filter(m=>{ const i=itemById(m.item); if(!i) return false;
+    return (!f.from||m.date>=f.from)&&(!f.to||m.date<=f.to)&&(!f.type||m.type===f.type)&&(!f.cat||i.cat===f.cat)&&(!f.item||m.item===+f.item)&&(!q||(label(i)+' '+(m.person||'')+' '+(m.note||'')).toLowerCase().includes(q)); })
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id); }
+views.moves = ()=>{
+  const f=ui.moves;
+  $('#view').innerHTML = `<div class="tools">
+    <label>من<input type="date" id="mf" value="${f.from}"></label><label>إلى<input type="date" id="mt" value="${f.to}"></label>
+    <label>النوع<select id="mty"><option value="">الكل</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>الفئة<select id="mc">${catOpts(f.cat,true)}</select></label>
+    <label>بحث<input type="search" id="mq" value="${esc(f.q)}" placeholder="صنف أو مستلم"></label>
+    <span style="margin-inline-start:auto"></span>
+    <button class="btn" data-act="printMoves">${ic('M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z')}طباعة</button>
+    <button class="btn pri" data-act="newMove">+ تسجيل حركة</button></div><div id="body"></div>`;
+  [['mf','from'],['mt','to'],['mty','type'],['mc','cat'],['mq','q']].forEach(([id,k])=>{ const el=$('#'+id); el[id==='mq'?'oninput':'onchange']=e=>{f[k]=e.target.value;movesBody()}; });
+  movesBody();
+};
+function movesBody(){
+  const list=movesFiltered(ui.moves), tin=list.filter(m=>m.type==='in').reduce((a,m)=>a+m.qty,0), tout=list.filter(m=>m.type==='out').reduce((a,m)=>a+m.qty,0);
+  $('#body').innerHTML = list.length?`<div class="tw"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th class="num">الكمية</th><th>المستلم / المورد</th><th>ملاحظة</th><th></th></tr></thead><tbody>${list.slice(0,500).map(m=>{const i=itemById(m.item);return `<tr><td>${fd(m.date)}</td><td><span class="badge ${m.type==='in'?'b-ok':m.type==='out'?'b-low':'b-none'}">${TYPES[m.type]}</span></td><td>${esc(label(i))}</td><td class="num"><b>${m.type==='adj'&&m.qty>0?'+':''}${nf(m.qty)}</b></td><td>${esc(m.person||'')}</td><td>${esc(m.note||'')}</td><td><button class="btn sm bad" data-act="delMove" data-id="${m.id}">حذف</button></td></tr>`}).join('')}</tbody><tfoot><tr><td colspan="3">${list.length} حركة${list.length>500?' (يظهر أول 500)':''}</td><td class="num" colspan="4">وارد ${nf(tin)} · منصرف ${nf(tout)}</td></tr></tfoot></table></div>`:'<div class="card empty">لا توجد حركات مطابقة</div>';
+}
+
+views.limits = ()=>{
+  const f=ui.limits, s=S.settings;
+  $('#view').innerHTML = `
+  <div class="card"><h2>الحد الافتراضي</h2>
+    <p class="hint">يُرسل التنبيه عندما يصل رصيد الصنف إلى الحد أو أقل منه. اكتب 0 لإيقاف التنبيه. الأولوية: حد الصنف، ثم حد الفئة، ثم الحد العام.</p>
+    <div class="tools"><label>الحد العام لكل الأصناف<input type="number" min="0" id="defMin" value="${s.defaultMin}"></label></div>
+    <div class="tw"><table><thead><tr><th>الفئة</th><th class="num">عدد الأصناف</th><th>حد الفئة</th><th></th></tr></thead><tbody>
+    ${s.cats.map(c=>`<tr><td><b>${esc(c)}</b></td><td class="num">${S.items.filter(i=>i.cat===c).length}</td><td><input type="number" min="0" data-catmin="${esc(c)}" value="${s.catMin[c]??''}" placeholder="${s.defaultMin}"></td><td><button class="btn sm" data-act="clearCat" data-cat="${esc(c)}">إلغاء حدود الأصناف المخصصة</button></td></tr>`).join('')}</tbody></table></div></div>
+  <h2 class="sec-title">حد كل صنف</h2>
+  <div class="tools"><label>بحث<input type="search" id="lq" value="${esc(f.q)}"></label><label>الفئة<select id="lcat">${catOpts(f.cat,true)}</select></label>
+    <label>الحالة<select id="lst"><option value="">الكل</option>${['out','low','ok','none'].map(x=>`<option value="${x}" ${f.st===x?'selected':''}>${STL[x]}</option>`).join('')}</select></label></div>
+  <div id="body"></div>`;
+  $('#defMin').onchange=e=>{ s.defaultMin=Math.max(0,+e.target.value||0); commit(); limitsBody(); };
+  document.querySelectorAll('[data-catmin]').forEach(el=>el.onchange=()=>{ const c=el.dataset.catmin; if(el.value==='') delete s.catMin[c]; else s.catMin[c]=Math.max(0,+el.value); commit(); limitsBody(); });
+  $('#lq').oninput=e=>{f.q=e.target.value;limitsBody()}; $('#lcat').onchange=e=>{f.cat=e.target.value;limitsBody()}; $('#lst').onchange=e=>{f.st=e.target.value;limitsBody()};
+  limitsBody();
+};
+function limitsBody(){
+  const list=itemsFiltered(ui.limits);
+  const inherited=i=>{const c=S.settings.catMin[i.cat];return (c!==undefined&&c!==null&&c!=='')?c:S.settings.defaultMin};
+  $('#body').innerHTML = list.length?`<div class="tw"><table><thead><tr><th>الصنف</th><th>الفئة</th><th class="num">الرصيد</th><th>حد خاص بالصنف</th><th class="num">الحد المطبق</th><th>الحالة</th></tr></thead><tbody>${list.slice(0,400).map(i=>`<tr data-row="${i.id}"><td><b>${esc(i.name)}</b><small>${esc(i.spec)}</small></td><td>${esc(i.cat)}</td><td class="num">${nf(B[i.id].bal)}</td><td><input type="number" min="0" data-imin="${i.id}" value="${i.min??''}" placeholder="${inherited(i)}"></td><td class="num" data-eff>${effMin(i)>0?nf(effMin(i)):'بدون'}</td><td data-st>${badge(status(i))}</td></tr>`).join('')}</tbody></table></div>${list.length>400?`<p class="hint">يظهر أول 400 صنف. استخدم البحث أو الفئة لتضييق القائمة.</p>`:''}`:'<div class="card empty">لا توجد أصناف مطابقة</div>';
+  document.querySelectorAll('[data-imin]').forEach(el=>el.onchange=()=>{ const i=itemById(el.dataset.imin); i.min = el.value===''?null:Math.max(0,+el.value); calc(); save(); renderChrome(); const tr=el.closest('tr'); tr.querySelector('[data-eff]').textContent=effMin(i)>0?nf(effMin(i)):'بدون'; tr.querySelector('[data-st]').innerHTML=badge(status(i)); });
+}
+
+
+views.stocktake = ()=>{
+  const f=ui.st;
+  $('#view').innerHTML = `<div class="card" style="margin-bottom:12px"><p style="margin:0">اكتب الرصيد الفعلي لكل صنف بعد العد واضغط Enter أو انتقل للخانة التالية، ويُحفظ تلقائيًا. الأصناف التي بلا حركات يتغير رصيدها الافتتاحي مباشرة، والأصناف التي لها حركات تُسجَّل لها تسوية جرد.</p></div>
+  <div class="tools"><label>بحث<input type="search" id="sq" value="${esc(f.q)}"></label><label>الفئة<select id="sc">${catOpts(f.cat,true)}</select></label>
+  <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="so" ${f.only?'checked':''} style="width:auto">الأصناف التي لم أعدّها بعد فقط</label><span style="margin-inline-start:auto"></span><button class="btn pri" id="sheetBtn">${ic('M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z')}طباعة ورقة الجرد</button></div><div id="body"></div>`;
+  $('#sheetBtn').onclick=sheetDialog;
+  $('#sq').oninput=e=>{f.q=e.target.value;stBody()}; $('#sc').onchange=e=>{f.cat=e.target.value;stBody()}; $('#so').onchange=e=>{f.only=e.target.checked;stBody()};
+  stBody();
+};
+function stBody(){
+  const f=ui.st; let list=itemsFiltered({q:f.q,cat:f.cat}); if(f.only) list=list.filter(i=>!i.counted);
+  const done=S.items.filter(i=>i.counted).length;
+  $('#body').innerHTML = (list.length?`<div class="tw"><table><thead><tr><th>الصنف</th><th>الفئة</th><th class="num">الرصيد المسجل</th><th>الرصيد الفعلي (الجرد)</th></tr></thead><tbody>${list.slice(0,300).map(i=>`<tr><td><b>${esc(i.name)}</b><small>${esc(i.spec)}${i.brand?' · '+esc(i.brand):''}</small></td><td>${esc(i.cat)}</td><td class="num" data-cur="${i.id}">${nf(B[i.id].bal)}</td><td><input type="number" min="0" step="any" data-cnt="${i.id}" placeholder="${i.counted?'':'—'}" value="${i.counted?B[i.id].bal:''}"></td></tr>`).join('')}</tbody></table></div>${list.length>300?'<p class="hint">يظهر أول 300 صنف. استخدم البحث أو الفئة.</p>':''}`:'<div class="card empty">لا توجد أصناف</div>')+`<p class="hint">تم جرد ${done} من ${S.items.length} صنف.</p>`;
+  document.querySelectorAll('[data-cnt]').forEach(el=>el.onchange=()=>{
+    const i=itemById(el.dataset.cnt); if(el.value===''){return;} const v=Math.max(0,+el.value||0);
+    if(!S.moves.some(m=>m.item===i.id)) i.opening=v; else { const d=v-B[i.id].bal; if(d) S.moves.push({id:S.nid.move++,item:i.id,date:today(),type:'adj',qty:d,person:'',note:'تسوية جرد'}); }
+    i.counted=true; calc(); save(); renderChrome(); el.closest('tr').querySelector('[data-cur]').textContent=nf(B[i.id].bal);
+    const nx=document.querySelector(`[data-cnt]`); });
+  document.querySelectorAll('[data-cnt]').forEach((el,k,a)=>el.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); el.dispatchEvent(new Event('change')); (a[k+1]||el).focus(); (a[k+1]||el).select&&(a[k+1]||el).select();} }));
+}
+
+function sheetDialog(){
+  modal(`<h2>طباعة ورقة الجرد</h2><div class="form">
+  <label class="full">الفئة<select id="shCat">${catOpts(ui.st.cat,true)}</select></label>
+  <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="shBal" style="width:auto"> إظهار الرصيد المسجل في البرنامج بجانب الخانة الفاضية</label>
+  <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="shPg" checked style="width:auto"> كل فئة في صفحة جديدة</label></div>
+  <div class="acts"><button class="btn pri" id="shGo">طباعة</button><button class="btn" data-act="closeModal">إلغاء</button></div>`);
+  $('#shGo').onclick=()=>{ const o={cat:$('#shCat').value,bal:$('#shBal').checked,pg:$('#shPg').checked}; closeModal(); printReport(buildSheet(o)); };
+}
+function buildSheet(o){
+  const cats=S.settings.cats.filter(c=>(!o.cat||c===o.cat)&&S.items.some(i=>i.cat===c));
+  const R={co:S.settings.company,title:'ورقة الجرد',sub:o.cat?'الفئة: '+o.cat:'كل الفئات',sheet:true,sign:true,sections:[]};
+  cats.forEach((c,k)=>{ const li=S.items.filter(i=>i.cat===c).sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.spec.localeCompare(b.spec,'ar',{numeric:true}));
+    R.sections.push({title:c+' ('+li.length+' صنف)',pb:o.pg&&k>0,head:['م','الصنف','المواصفات / الرقم'].concat(o.bal?['الرصيد المسجل']:[],['الرصيد الفعلي','ملاحظات']),num:[0],
+      rows:li.map((i,n)=>[n+1,i.name+(i.brand?' ['+i.brand+']':''),i.spec].concat(o.bal?[B[i.id].bal]:[],['',''])) }); });
+  return R;
+}
+
+
+/* ---------- duplicates review ---------- */
+let curDup=[];
+const dnorm=s=>String(s||'').replace(/\s+/g,'').replace(/^رقم/,'').toUpperCase();
+const dupKey=i=>i.cat+'|'+(i.cat==='رولمان بلي'?dnorm(i.spec):dnorm(i.name)+'|'+dnorm(i.spec));
+const oldSrc=i=>/2018/.test(i.src||'');
+function dupGroups(cat){ const g={}; S.items.forEach(i=>{ if(cat&&i.cat!==cat) return; (g[dupKey(i)]=g[dupKey(i)]||[]).push(i); }); return Object.values(g).filter(a=>a.length>1).sort((a,b)=>String(a[0].spec).localeCompare(String(b[0].spec),'ar',{numeric:true})); }
+const autoDel=g=>g.some(i=>!oldSrc(i))?g.filter(oldSrc):[];
+views.dups = ()=>{
+  const f=ui.dup; curDup=dupGroups(f.cat);
+  $('#view').innerHTML = `<div class="card" style="margin-bottom:12px"><p style="margin:0">أصناف في نفس الفئة لها نفس الرقم. علّم الصنف المراد حذفه ثم اضغط «حذف المحدد»، أو اضغط «دمج الأرصدة» ليجمع الأرصدة في أول صنف ويحذف الباقي. المحدد مسبقًا هو سجلات 2018 القديمة التي لها مقابل في الجرد الأحدث. الأصناف المختلفة النوع (بلية، كرسي، جلبة) بنفس الرقم قطع مختلفة، فاترك المحدد حسب حكمك.</p></div>
+  <div class="tools"><label>الفئة<select id="dc">${catOpts(f.cat,true)}</select></label><span style="margin-inline-start:auto"></span>${curDup.some(g=>autoDel(g).length)?'<button class="btn pri" data-act="dupAuto">حذف كل المحدد مسبقًا في كل المجموعات</button>':''}</div>
+  ${curDup.length?curDup.map((g,k)=>{ const pre=new Set(autoDel(g).map(i=>i.id)); return `<div class="card" style="margin-bottom:12px"><h2>${esc(g[0].cat==='رولمان بلي'?g[0].spec:g[0].name+' '+g[0].spec)} <span class="muted">(${g.length} أصناف)</span></h2><div class="tw"><table><thead><tr><th>حذف</th><th>الصنف</th><th>الماركة</th><th class="num">الرصيد</th><th>المصدر / ملاحظة</th></tr></thead><tbody>${g.map(i=>`<tr><td><input type="checkbox" data-dg="${k}" value="${i.id}" ${pre.has(i.id)?'checked':''} style="width:auto"></td><td>${esc(i.name)}</td><td>${esc(i.brand)}</td><td class="num">${nf(B[i.id].bal)}</td><td><small>${esc(i.src||'')}${i.note&&i.note!==i.src?' · '+esc(i.note):''}</small></td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn bad" data-act="dupDel" data-g="${k}">حذف المحدد</button><button class="btn" data-act="dupMerge" data-g="${k}">دمج الأرصدة في أول صنف</button></div></div>`}).join(''):'<div class="card empty">لا توجد أرقام مكررة في هذه الفئة</div>'}`;
+  $('#dc').onchange=e=>{ui.dup.cat=e.target.value;views.dups();};
+};
+function dupRemove(ids){ const s=new Set(ids); S.items=S.items.filter(i=>!s.has(i.id)); S.moves=S.moves.filter(m=>!s.has(m.item)); }
+function dupAct(a,k){
+  const g=curDup[k];
+  if(a==='dupDel'){ const ids=[...document.querySelectorAll(`[data-dg="${k}"]:checked`)].map(x=>+x.value); if(!ids.length){toast('علّم صنفًا واحدًا على الأقل','bad');return;} if(ids.length>=g.length){toast('اترك صنفًا واحدًا على الأقل من المجموعة','bad');return;}
+    confirmBox(`حذف ${ids.length} صنف مكرر مع حركاتها؟`,()=>{dupRemove(ids);commit();views.dups();toast('تم حذف المكرر');}); }
+  else { const [t,...rest]=g; confirmBox(`دمج ${g.length} أصناف في «${label(t)}» وجمع أرصدتها؟`,()=>{ const extra=rest.reduce((a,i)=>a+B[i.id].bal,0);
+      t.opening=(+t.opening||0)+extra; const br=[...new Set(rest.map(i=>i.brand).filter(b=>b&&b!==t.brand))]; t.note=(t.note?t.note+' | ':'')+'دُمج'+(br.length?' (ماركات: '+br.join('، ')+')':'');
+      const ids=new Set(rest.map(i=>i.id)); S.moves.forEach(m=>{ if(ids.has(m.item)) m.item=t.id; }); S.items=S.items.filter(i=>!ids.has(i.id)); commit(); views.dups(); toast('تم الدمج'); }); }
+}
+
+/* ---------- reports ---------- */
+const REPS = {inventory:'جرد المخزون', shortage:'النواقص وطلب الشراء', moves:'حركة الأصناف', ledger:'كشف حساب صنف', summary:'التقرير الإجمالي'};
+function itemDatalist(){ return `<datalist id="itemList">${S.items.map(i=>`<option value="${esc(label(i))} #${i.id}"></option>`).join('')}</datalist>`; }
+function parseItemId(v){ const m=/#(\d+)\s*$/.exec(v||''); return m?+m[1]:null; }
+function periodText(f){ return f.from||f.to ? `الفترة: ${f.from?'من '+fd(f.from):''} ${f.to?'إلى '+fd(f.to):''}` : 'كل الفترات'; }
+function buildReport(kind,f){
+  const co=S.settings.company, R={co, kind, sub:'', sections:[]};
+  if(kind==='inventory'){
+    const list=itemsFiltered({cat:f.cat,st:f.st}); R.title='تقرير جرد المخزون'; R.sub=(f.cat?'الفئة: '+f.cat:'كل الفئات')+(f.st?' · الحالة: '+STL[f.st]:'');
+    R.sections.push({head:['م','الصنف','المواصفات','الفئة','الوحدة','الرصيد','حد النقص','الحالة'],num:[0,5,6],
+      rows:list.map((i,k)=>[k+1,i.name+(i.brand?' ['+i.brand+']':''),i.spec,i.cat,i.unit||'',B[i.id].bal,effMin(i)>0?effMin(i):'—',STL[status(i)]]),
+      foot:['','إجمالي '+list.length+' صنف','','','',list.reduce((a,i)=>a+B[i.id].bal,0),'','']});
+  } else if(kind==='shortage'){
+    const list=shortages().filter(i=>!f.cat||i.cat===f.cat); R.title='قائمة النواقص وطلب الشراء'; R.sub=f.cat?'الفئة: '+f.cat:'كل الفئات';
+    R.sections.push({head:['م','الصنف','المواصفات','الفئة','الرصيد','حد النقص','الكمية المقترحة للطلب','الحالة'],num:[0,4,5,6],
+      rows:list.map((i,k)=>[k+1,i.name+(i.brand?' ['+i.brand+']':''),i.spec,i.cat,B[i.id].bal,effMin(i),Math.max(1,effMin(i)*2-B[i.id].bal),STL[status(i)]]),
+      note:'الكمية المقترحة = ضعف حد النقص ناقص الرصيد الحالي. عدّلها حسب احتياجك.'});
+  } else if(kind==='moves'){
+    const list=movesFiltered({from:f.from,to:f.to,type:f.type,cat:f.cat}); R.title='تقرير حركة الأصناف'; R.sub=periodText(f)+(f.type?' · '+TYPES[f.type]:'')+(f.cat?' · '+f.cat:'');
+    const ti=list.filter(m=>m.type==='in').reduce((a,m)=>a+m.qty,0), to=list.filter(m=>m.type==='out').reduce((a,m)=>a+m.qty,0);
+    R.sections.push({head:['التاريخ','النوع','الصنف','الكمية','المستلم / المورد','ملاحظة'],num:[3],
+      rows:list.map(m=>[fd(m.date),TYPES[m.type],label(itemById(m.item)),m.qty,m.person||'',m.note||'']),
+      foot:['',list.length+' حركة','وارد: '+nf(ti)+' · منصرف: '+nf(to),'','','']});
+  } else if(kind==='ledger'){
+    const i=itemById(f.item); if(!i){ R.title='كشف حساب صنف'; R.empty='اختر صنفًا لعرض كشف الحساب.'; return R; }
+    R.title='كشف حساب صنف'; R.sub=label(i)+' · '+periodText(f);
+    const all=S.moves.filter(m=>m.item===i.id).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+    let bal=+i.opening||0; const rows=[]; const sg=m=>m.type==='in'?m.qty:m.type==='out'?-m.qty:m.qty;
+    all.forEach(m=>{ if(f.from&&m.date<f.from){bal+=sg(m);return} });
+    rows.push(['','رصيد أول المدة','',  '', '', bal]);
+    all.forEach(m=>{ if((f.from&&m.date<f.from)||(f.to&&m.date>f.to)) return; bal+=sg(m); rows.push([fd(m.date),TYPES[m.type],m.type==='out'?'':(m.type==='in'?m.qty:m.qty),m.type==='out'?m.qty:'',m.person||m.note||'',bal]); });
+    R.sections.push({head:['التاريخ','البيان','وارد / تسوية','منصرف','المستلم / ملاحظة','الرصيد'],num:[2,3,5],rows,foot:['','رصيد آخر المدة','','','',bal]});
+  } else {
+    R.title='التقرير الإجمالي للمخزون'; R.sub=periodText(f);
+    const st={ok:0,low:0,out:0,none:0}; S.items.forEach(i=>st[status(i)]++);
+    R.sections.push({head:['عدد الأصناف','إجمالي الرصيد الحالي','أصناف ناقصة','أصناف نافدة'],num:[0,1,2,3],rows:[[S.items.length,S.items.reduce((a,i)=>a+B[i.id].bal,0),st.low,st.out]]});
+    const ms=movesFiltered({from:f.from,to:f.to});
+    const rows=S.settings.cats.map(c=>{const li=S.items.filter(i=>i.cat===c); if(!li.length) return null; const ids=new Set(li.map(i=>i.id));
+      return [c,li.length,li.reduce((a,i)=>a+B[i.id].bal,0),ms.filter(m=>ids.has(m.item)&&m.type==='in').reduce((a,m)=>a+m.qty,0),ms.filter(m=>ids.has(m.item)&&m.type==='out').reduce((a,m)=>a+m.qty,0),li.filter(i=>status(i)==='low').length,li.filter(i=>status(i)==='out').length];}).filter(Boolean);
+    const sum=k=>rows.reduce((a,r)=>a+r[k],0);
+    R.sections.push({title:'الإجمالي حسب الفئة',head:['الفئة','عدد الأصناف','الرصيد الحالي','وارد الفترة','منصرف الفترة','ناقص','نافد'],num:[1,2,3,4,5,6],rows,foot:['الإجمالي',sum(1),sum(2),sum(3),sum(4),sum(5),sum(6)]});
+    const mo={}; ms.filter(m=>m.type!=='adj').forEach(m=>{const k=m.date.slice(0,7);mo[k]=mo[k]||[0,0];mo[k][m.type==='in'?0:1]+=m.qty});
+    const mrows=Object.keys(mo).sort().map(k=>[k.slice(5)+'/'+k.slice(0,4),mo[k][0],mo[k][1],mo[k][0]-mo[k][1]]);
+    if(mrows.length) R.sections.push({title:'الحركة الشهرية',head:['الشهر','وارد','منصرف','الصافي'],num:[1,2,3],rows:mrows});
+    const out={}; ms.filter(m=>m.type==='out').forEach(m=>out[m.item]=(out[m.item]||0)+m.qty);
+    const top=Object.entries(out).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([id,q],k)=>[k+1,label(itemById(id)),q]);
+    if(top.length) R.sections.push({title:'أكثر الأصناف صرفًا',head:['م','الصنف','الكمية المنصرفة'],num:[0,2],rows:top});
+    const pp={}; ms.filter(m=>m.type==='out'&&m.person).forEach(m=>{pp[m.person]=pp[m.person]||[0,0];pp[m.person][0]++;pp[m.person][1]+=m.qty});
+    const prow=Object.entries(pp).sort((a,b)=>b[1][1]-a[1][1]).map(([p,v])=>[p,v[0],v[1]]);
+    if(prow.length) R.sections.push({title:'حسب المستلم',head:['المستلم','عدد العمليات','إجمالي الكمية'],num:[1,2],rows:prow});
+  }
+  return R;
+}
+function renderReport(R){
+  const cell=(v,k,s)=>`<td class="${s.num&&s.num.includes(k)?'num':''}">${typeof v==='number'?nf(v):esc(v)}</td>`;
+  return `<div class="rep${R.sheet?' sheet':''}"><div class="rep-head"><div class="co">${esc(R.co)}</div><h2>${esc(R.title)}</h2><p>${esc(R.sub||'')}${R.sub?' · ':''}تاريخ الطباعة ${fd(today())}</p>${R.sign?'<p class="sign">تاريخ الجرد: ____ / ____ / ________ &nbsp;&nbsp;&nbsp; القائم بالجرد: ______________________ &nbsp;&nbsp;&nbsp; التوقيع: ______________</p>':''}</div>
+  ${R.empty?`<div class="empty">${esc(R.empty)}</div>`:R.sections.map(s=>`${s.title?`<h3 class="${s.pb?'pb':''}">${esc(s.title)}</h3>`:''}${s.rows.length?`<div class="tw"><table><thead><tr>${s.head.map((h,k)=>`<th class="${s.num&&s.num.includes(k)?'num':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map((v,k)=>cell(v,k,s)).join('')}</tr>`).join('')}</tbody>${s.foot?`<tfoot><tr>${s.foot.map((v,k)=>cell(v,k,s)).join('')}</tr></tfoot>`:''}</table></div>${s.note?`<p class="hint">${esc(s.note)}</p>`:''}`:'<div class="empty">لا توجد بيانات</div>'}`).join('')}</div>`;
+}
+function reportCSV(R){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  let out=[[R.co],[R.title],[R.sub||''],[]];
+  R.sections.forEach(s=>{ if(s.title) out.push([s.title]); out.push(s.head); s.rows.forEach(r=>out.push(r)); if(s.foot) out.push(s.foot); out.push([]); });
+  return '﻿'+out.map(r=>r.map(q).join(',')).join('\r\n');
+}
+function printReport(R){ $('#printRoot').innerHTML=renderReport(R); setTimeout(()=>window.print(),50); }
+let curRep=null;
+views.reports = ()=>{
+  const f=ui.rep;
+  $('#view').innerHTML = `<div class="tools">
+    <label>التقرير<select id="rk">${Object.entries(REPS).map(([k,v])=>`<option value="${k}" ${f.kind===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <span data-f="period"><label style="display:inline-flex">من<input type="date" id="rf" value="${f.from}"></label> <label style="display:inline-flex">إلى<input type="date" id="rt" value="${f.to}"></label></span>
+    <label data-f="cat">الفئة<select id="rc">${catOpts(f.cat,true)}</select></label>
+    <label data-f="st">الحالة<select id="rs"><option value="">الكل</option>${['out','low','ok','none'].map(x=>`<option value="${x}" ${f.st===x?'selected':''}>${STL[x]}</option>`).join('')}</select></label>
+    <label data-f="type">النوع<select id="rty"><option value="">الكل</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${f.type===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label data-f="item">الصنف<input id="ri" list="itemList" placeholder="ابدأ بكتابة اسم الصنف" value="${f.item?esc(label(itemById(f.item)))+' #'+f.item:''}" style="width:260px"></label>${itemDatalist()}
+    <span style="margin-inline-start:auto"></span>
+    <button class="btn" id="csvBtn">${ic('M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3')}تصدير Excel / CSV</button>
+    <button class="btn pri" id="prBtn">${ic('M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z')}طباعة التقرير</button></div><div id="body"></div>`;
+  const show={inventory:['cat','st'],shortage:['cat'],moves:['period','cat','type'],ledger:['period','item'],summary:['period']};
+  const upd=()=>{ document.querySelectorAll('[data-f]').forEach(el=>el.hidden=!show[f.kind].includes(el.dataset.f)); curRep=buildReport(f.kind,f); $('#body').innerHTML=renderReport(curRep); };
+  $('#rk').onchange=e=>{f.kind=e.target.value;upd()};
+  [['rf','from'],['rt','to'],['rc','cat'],['rs','st'],['rty','type']].forEach(([id,k])=>$('#'+id).onchange=e=>{f[k]=e.target.value;upd()});
+  $('#ri').oninput=e=>{ const id=parseItemId(e.target.value); if(id){f.item=id;upd()} };
+  $('#prBtn').onclick=()=>printReport(curRep);
+  $('#csvBtn').onclick=()=>download(REPS[f.kind]+'_'+today()+'.csv',reportCSV(curRep),'text/csv;charset=utf-8');
+  upd();
+};
+
+/* ---------- settings ---------- */
+views.settings = ()=>{
+  const s=S.settings;
+  $('#view').innerHTML = `
+  <div class="grid two">
+  <div class="card"><h2>بيانات المخزن</h2>
+    <div class="form"><label class="full">اسم المخزن / الشركة (يظهر في رأس التقارير المطبوعة)<input id="sCo" value="${esc(s.company)}"></label></div>
+    <h2 style="margin-top:18px">الفئات</h2>
+    <div class="seg">${s.cats.map(c=>`<label>${esc(c)} <span class="muted">(${S.items.filter(i=>i.cat===c).length})</span>${S.items.some(i=>i.cat===c)?'':`<button class="btn sm bad" data-act="delCat" data-cat="${esc(c)}">حذف</button>`}</label>`).join('')}</div>
+    <div class="tools" style="margin-top:10px"><label>فئة جديدة<input id="newCat"></label><button class="btn" id="addCat">إضافة</button></div>
+  </div>
+  <div class="card"><h2>الإشعارات</h2>
+    <div class="form"><label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="oSnd" ${s.sound?'checked':''} style="width:auto"> صوت تنبيه عند نزول صنف عن حد النقص</label>
+    <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="oStart" ${s.startup?'checked':''} style="width:auto"> إظهار نافذة النواقص عند فتح البرنامج</label>
+    <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="oSys" ${s.sys?'checked':''} style="width:auto"> إشعارات المتصفح (تظهر خارج البرنامج)</label></div>
+    <p class="hint">إشعارات المتصفح تحتاج موافقتك في نافذة المتصفح عند التفعيل لأول مرة.</p>
+  </div></div>
+  <div class="card" style="margin-top:14px"><h2>النسخ الاحتياطي</h2>
+    <p class="hint">البيانات محفوظة داخل هذا المتصفح على هذا الجهاز. خذ نسخة احتياطية بشكل دوري، واستعملها لنقل البيانات إلى جهاز آخر.</p>
+    <div class="acts" style="margin-top:6px"><button class="btn pri" id="bkExp">تنزيل نسخة احتياطية (JSON)</button>
+    <label class="btn" style="cursor:pointer">استعادة من نسخة<input type="file" id="bkImp" accept=".json,application/json" hidden></label>
+    <button class="btn" id="csvAll">تصدير كل الأصناف (CSV)</button>
+    <button class="btn bad" id="rstSeed">إعادة البيانات الأصلية من ملفات الإكسل</button></div></div>
+  <div class="card" style="margin-top:14px"><h2>بدء جرد جديد</h2><p class="hint">«تصفير الأرصدة» يُبقي أسماء الأصناف وحدود النقص ويحذف كل الحركات ويجعل كل الأرصدة صفرًا، ثم تُدخل الأرصدة الجديدة من صفحة «الجرد». «مسح كل شيء» يحذف الأصناف أيضًا.</p>
+  <div class="acts" style="margin-top:6px"><button class="btn pri" id="zeroAll">تصفير الأرصدة وإبقاء الأصناف</button><button class="btn bad" id="wipeAll">مسح كل شيء (أصناف وحركات)</button></div></div>`;
+  $('#zeroAll').onclick=()=>confirmBox('سيتم حذف كل الحركات وتصفير كل الأرصدة مع إبقاء الأصناف. يُنصح بتنزيل نسخة احتياطية أولًا. متابعة؟',()=>{S.items.forEach(i=>{i.opening=0;delete i.counted});S.moves=[];commit();toast('تم تصفير الأرصدة');location.hash='#stocktake';go();},'تصفير');
+  $('#wipeAll').onclick=()=>confirmBox('سيتم حذف كل الأصناف والحركات نهائيًا. يُنصح بتنزيل نسخة احتياطية أولًا. متابعة؟',()=>{S.items=[];S.moves=[];commit();toast('تم مسح كل البيانات');views.settings();},'مسح الكل');
+  $('#sCo').onchange=e=>{s.company=e.target.value.trim()||'المخزن'; commit();};
+  $('#oSnd').onchange=e=>{s.sound=e.target.checked;save(); if(s.sound)beep();};
+  $('#oStart').onchange=e=>{s.startup=e.target.checked;save();};
+  $('#oSys').onchange=async e=>{ if(e.target.checked){ try{ const p=await Notification.requestPermission(); s.sys=p==='granted'; if(!s.sys){e.target.checked=false;toast('لم تتم الموافقة على الإشعارات من المتصفح','bad');} else new Notification('تم تفعيل الإشعارات'); }catch(x){ e.target.checked=false; s.sys=false; toast('المتصفح لا يدعم الإشعارات هنا','bad'); } } else s.sys=false; save(); };
+  $('#addCat').onclick=()=>{ const v=$('#newCat').value.trim(); if(v&&!s.cats.includes(v)){s.cats.push(v);commit();views.settings();} };
+  $('#bkExp').onclick=()=>download('نسخة_المخزن_'+today()+'.json',JSON.stringify(S),'application/json');
+  $('#bkImp').onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; fl.text().then(t=>{ try{ const d=JSON.parse(t); if(!d.items||!d.moves||!d.settings) throw 0; confirmBox('سيتم استبدال كل البيانات الحالية بالنسخة المختارة. متابعة؟',()=>{S=d;commit();toast('تمت استعادة النسخة');views.settings();},'استعادة'); }catch(x){ toast('الملف ليس نسخة احتياطية صالحة','bad'); } }); };
+  $('#csvAll').onclick=()=>download('الأصناف_'+today()+'.csv',reportCSV(buildReport('inventory',{})),'text/csv;charset=utf-8');
+  $('#rstSeed').onclick=()=>confirmBox('سيتم حذف كل ما أدخلته وإعادة البيانات الأصلية المستوردة من ملفات الإكسل. متابعة؟',()=>{S=fresh();commit();toast('تمت إعادة البيانات الأصلية');views.settings();},'إعادة');
+};
+
+/* ---------- forms & actions ---------- */
+function itemForm(id){
+  const i=id?itemById(id):{name:'',spec:'',brand:'',cat:S.settings.cats[0],unit:'قطعة',opening:0,min:null,note:''};
+  modal(`<h2>${id?'تعديل صنف':'صنف جديد'}</h2><form id="fItem" class="form">
+    <label class="full">اسم الصنف<input name="name" required value="${esc(i.name)}"></label>
+    <label>المواصفات (رقم / مقاس / قدرة)<input name="spec" value="${esc(i.spec)}"></label>
+    <label>الماركة<input name="brand" value="${esc(i.brand)}"></label>
+    <label>الفئة<input name="cat" list="catList" required value="${esc(i.cat)}"><datalist id="catList">${S.settings.cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label>الوحدة<input name="unit" value="${esc(i.unit)}"></label>
+    <label>${id?'الرصيد الافتتاحي':'الرصيد الحالي'}<input type="number" step="any" name="opening" value="${i.opening}"></label>
+    <label>حد النقص (اتركه فارغًا لاستخدام حد الفئة)<input type="number" min="0" step="any" name="min" value="${i.min??''}"></label>
+    <label class="full">ملاحظات<textarea name="note" rows="2">${esc(i.note)}</textarea></label>
+    <div class="acts full"><button class="btn pri" type="submit">حفظ</button><button type="button" class="btn" data-act="closeModal">إلغاء</button></div></form>`);
+  $('#fItem').onsubmit=e=>{ e.preventDefault(); const d=Object.fromEntries(new FormData(e.target));
+    const rec={name:d.name.trim(),spec:d.spec.trim(),brand:d.brand.trim().toUpperCase(),cat:d.cat.trim(),unit:d.unit.trim(),opening:+d.opening||0,min:d.min===''?null:+d.min,note:d.note.trim()};
+    if(!S.settings.cats.includes(rec.cat)) S.settings.cats.push(rec.cat);
+    if(id) Object.assign(i,rec); else S.items.push({id:S.nid.item++,src:'إدخال يدوي',...rec});
+    closeModal(); commit(); refresh(); toast('تم حفظ الصنف'); };
+}
+function moveForm(pre){
+  pre=pre||{}; const it=pre.item?itemById(pre.item):null;
+  modal(`<h2>تسجيل حركة مخزون</h2><form id="fMove" class="form">
+    <div class="full seg">${Object.entries(TYPES).map(([k,v])=>`<label><input type="radio" name="type" value="${k}" ${(pre.type||'out')===k?'checked':''}>${v}</label>`).join('')}</div>
+    <label class="full">الصنف<input name="item" list="itemList" required autocomplete="off" placeholder="ابدأ بكتابة اسم أو رقم الصنف" value="${it?esc(label(it))+' #'+it.id:''}"></label>${itemDatalist()}
+    <div class="full hint" id="curBal"></div>
+    <label><span id="qtyLbl">الكمية</span><input type="number" step="any" name="qty" required></label>
+    <label>التاريخ<input type="date" name="date" required value="${today()}"></label>
+    <label class="full"><span id="perLbl">المستلم</span><input name="person"></label>
+    <label class="full">ملاحظة<input name="note"></label>
+    <div class="acts full"><button class="btn pri" type="submit">حفظ الحركة</button><button type="button" class="btn" data-act="closeModal">إلغاء</button></div></form>`);
+  const f=$('#fMove'), upd=()=>{ const t=f.type.value, id=parseItemId(f.item.value), i=id&&itemById(id);
+    $('#curBal').textContent=i?`الرصيد الحالي: ${nf(B[i.id].bal)} ${i.unit||''} · حد النقص: ${effMin(i)>0?nf(effMin(i)):'بدون'}`:'';
+    $('#qtyLbl').textContent=t==='adj'?'الرصيد الفعلي بعد الجرد':'الكمية'; $('#perLbl').textContent=t==='in'?'المورد':t==='out'?'المستلم':'سبب التسوية'; };
+  f.addEventListener('input',upd); f.addEventListener('change',upd); upd();
+  f.onsubmit=e=>{ e.preventDefault(); const d=Object.fromEntries(new FormData(f)), id=parseItemId(d.item), i=id&&itemById(id);
+    if(!i){toast('اختر صنفًا من القائمة','bad');return;} let q=+d.qty; if(!(q>=0)){toast('الكمية غير صحيحة','bad');return;}
+    const before=status(i), bal=B[i.id].bal;
+    if(d.type==='out'&&q>bal){toast(`الكمية أكبر من الرصيد المتاح (${nf(bal)})`,'bad');return;}
+    if(d.type==='out'&&q===0||d.type==='in'&&q===0){toast('أدخل كمية أكبر من صفر','bad');return;}
+    if(d.type==='adj') q=q-bal;
+    S.moves.push({id:S.nid.move++,item:i.id,date:d.date,type:d.type,qty:q,person:d.person.trim(),note:d.note.trim()});
+    closeModal(); commit(); refresh(); toast('تم تسجيل الحركة');
+    const after=status(i);
+    if((after==='low'||after==='out')&&after!==before){ const m=`${label(i)} — الرصيد ${nf(B[i.id].bal)} (الحد ${nf(effMin(i))})`; toast((after==='out'?'نفد الصنف: ':'نقص الصنف: ')+m,'bad'); beep(); sysNotify(after==='out'?'نفد صنف':'نقص صنف',m); } };
+}
+function alertsModal(){
+  const sh=shortages();
+  modal(`<h2>إشعارات النقص (${sh.length})</h2>${sh.length?`<div class="list">${sh.map(i=>`<div><div class="grow"><b>${esc(i.name)}</b> <span class="muted">${esc(i.spec)}</span><small class="muted" style="display:block">${esc(i.cat)} · الرصيد ${nf(B[i.id].bal)} · الحد ${nf(effMin(i))}</small></div>${badge(status(i))}<button class="btn sm" data-act="moveFor" data-id="${i.id}" data-t="in">وارد</button></div>`).join('')}</div>`:'<div class="empty">لا توجد نواقص. كل الأصناف فوق حد النقص.</div>'}
+  <div class="acts">${sh.length?'<button class="btn pri" data-act="printShort">طباعة قائمة النواقص</button>':''}<button class="btn" data-act="closeModal">إغلاق</button></div>`);
+}
+function ledgerFor(id){ ui.rep={kind:'ledger',from:'',to:'',cat:'',st:'',item:+id,type:''}; closeModal(); location.hash='#reports'; if(ui.view==='reports') views.reports(); }
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, id=b.dataset.id;
+  ({
+    closeModal, newItem:()=>itemForm(), editItem:()=>itemForm(+id), newMove:()=>moveForm(),
+    moveFor:()=>moveForm({item:+id,type:b.dataset.t}), alerts:alertsModal, ledger:()=>ledgerFor(id),
+    delItem:()=>{ const i=itemById(id), n=S.moves.filter(m=>m.item===i.id).length; confirmBox(`حذف الصنف «${label(i)}»${n?` وكل حركاته (${n})`:''}؟`,()=>{S.items=S.items.filter(x=>x.id!==i.id);S.moves=S.moves.filter(m=>m.item!==i.id);commit();refresh();toast('تم الحذف');}); },
+    delMove:()=>{ const m=S.moves.find(x=>x.id===+id), i=itemById(m.item); confirmBox(`حذف حركة ${TYPES[m.type]} بكمية ${nf(m.qty)} للصنف «${label(i)}»؟ سيتغير رصيد الصنف.`,()=>{S.moves=S.moves.filter(x=>x.id!==m.id);commit();refresh();toast('تم حذف الحركة');}); },
+    clearCat:()=>{ S.items.filter(i=>i.cat===b.dataset.cat).forEach(i=>i.min=null); commit(); refresh(); toast('تم تطبيق حد الفئة على كل أصنافها'); },
+    dupDel:()=>dupAct('dupDel',+b.dataset.g), dupMerge:()=>dupAct('dupMerge',+b.dataset.g), dupAuto:()=>{ const ids=curDup.flatMap(g=>autoDel(g).map(i=>i.id)); confirmBox(`حذف ${ids.length} صنف قديم مكرر (سجلات 2018 التي لها مقابل أحدث)؟`,()=>{dupRemove(ids);commit();views.dups();toast('تم حذف '+ids.length+' صنف مكرر');}); },
+    delCat:()=>{ S.settings.cats=S.settings.cats.filter(c=>c!==b.dataset.cat); commit(); views.settings(); },
+    printItems:()=>printReport(buildReport('inventory',{cat:ui.items.cat,st:ui.items.st})),
+    printMoves:()=>printReport(buildReport('moves',ui.moves)),
+    printShort:()=>{ closeModal(); printReport(buildReport('shortage',{})); }
+  })[a]?.();
+});
+$('#bellBtn').onclick=alertsModal;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+window.addEventListener('afterprint',()=>{ $('#printRoot').innerHTML=''; });
+window.addEventListener('hashchange',go);
+
+/* ---------- boot ---------- */
+S = load() || fresh();
+__track();
+S.settings.sys = !!S.settings.sys && ('Notification' in window) && Notification.permission==='granted';
+calc(); save(); go();
+try{
+  if(!sessionStorage.getItem('wh_seen') && shortages().length){
+    sessionStorage.setItem('wh_seen','1');
+    if(S.settings.startup) alertsModal();
+    sysNotify('تنبيه المخزن',`يوجد ${shortages().length} صنف ناقص أو نافد`);
+  }
+}catch(e){ if(S.settings.startup&&shortages().length) alertsModal(); }
+</script>
+<script>window.__KIT=(function(){
+const key='warehouse_app_v1';
+const read=()=>JSON.parse(localStorage.getItem(key));
+const check=d=>{if(!d||!Array.isArray(d.items)||!Array.isArray(d.moves)||!d.settings||!d.nid)throw new Error('bad');return d};
+const norm=d=>{d.del=d.del||{};d.items.forEach(i=>i.uid=i.uid||'i'+i.id);d.moves.forEach(m=>m.uid=m.uid||'v'+m.id);return d};
+return {key,name:'برنامج المخازن',file:'مخازن',lastKey:'wh_last_backup',restoreId:'bkImp',home:'dashboard',pwa:true,
+  tabs:[['dashboard','الرئيسية'],['items','الأصناف'],['moves','الحركة'],['stocktake','الجرد']],
+  all:[],
+  go(v){location.hash='#'+v},
+  export(){return localStorage.getItem(key)},
+  replace(text){const d=norm(check(JSON.parse(text)));return {info:'هيتم استبدال كل البيانات الحالية بالنسخة دي:\n'+d.items.length+' صنف، '+d.moves.length+' حركة',apply(){localStorage.setItem(key,JSON.stringify(d))}}},
+  merge(text){const r=norm(check(JSON.parse(text))),l=norm(read());let add=0,upd=0,del=0;
+    const dels=Object.assign({},l.del);for(const u in r.del)dels[u]=Math.max(dels[u]||0,r.del[u]);
+    const uidOf=d=>new Map(d.items.map(i=>[i.id,i.uid])),lu=uidOf(l),ru=uidOf(r);
+    l.moves.forEach(m=>m._i=lu.get(m.item));r.moves.forEach(m=>m._i=ru.get(m.item));
+    function join(a,b,nk){const map=new Map(a.map(x=>[x.uid,x])),used=new Set(a.map(x=>x.id));let next=Math.max(l.nid[nk],r.nid[nk],0,...a.map(x=>x.id+1),...b.map(x=>x.id+1));
+      b.forEach(x=>{const y=map.get(x.uid);
+        if(!y){if((dels[x.uid]||0)>(x.u||0)||(x.uid in l.del&&!x.u))return;const n=Object.assign({},x);if(used.has(n.id))n.id=next++;used.add(n.id);map.set(n.uid,n);add++}
+        else if((x.u||0)>(y.u||0)){map.set(x.uid,Object.assign({},x,{id:y.id}));upd++}});
+      const out=[...map.values()].filter(x=>{if(x.uid in dels&&dels[x.uid]>=(x.u||0)){del++;return false}return true});
+      l.nid[nk]=next;return out}
+    l.items=join(l.items,r.items,'item');l.moves=join(l.moves,r.moves,'move');
+    const idOf=new Map(l.items.map(i=>[i.uid,i.id]));l.moves=l.moves.filter(m=>idOf.has(m._i));l.moves.forEach(m=>{m.item=idOf.get(m._i);delete m._i});
+    const cats=[...new Set([...l.settings.cats,...r.settings.cats])];
+    if((r.su||0)>(l.su||0)){l.settings=r.settings;l.su=r.su}
+    l.settings.cats=cats.filter(c=>l.settings.cats.includes(c)||l.items.some(i=>i.cat===c));l.del=dels;
+    return {info:'نتيجة الدمج قبل التنفيذ:\nجديد: '+add+'\nمحدَّث: '+upd+'\nمحذوف: '+del,apply(){localStorage.setItem(key,JSON.stringify(l))}}}
+};})();
+window.__KIT.all=NAV.filter(x=>x[3]!=='h').map(x=>[x[0],x[1]]);
+</script><script>/* ===== طبقة التشغيل: أندرويد / آيفون / كمبيوتر + النسخ والمشاركة والدمج ===== */
+(function(){
+const C=window.__KIT, A=window.AndroidBridge;
+const say=m=>{const d=document.createElement('div');d.className='kit-toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),4500)};
+const stamp=()=>new Date().toISOString().slice(0,10);
+const fname=()=>C.file+'_'+stamp()+'.json';
+function save(name,text,type){
+  if(A){try{A.saveFile(name,String(text),type||'text/plain')}catch(e){say('تعذر حفظ الملف')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();
+}
+window.__save=save;
+async function share(){
+  const text=C.export();markBackup();
+  if(A){save(fname(),text,'application/json');say('بعد الحفظ اضغط «مشاركة»');return}
+  for(const [n,t] of [[fname(),'application/json'],[fname().replace('.json','.txt'),'text/plain']]){
+    const f=new File([text],n,{type:t});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:C.name});return}catch(e){if(e.name==='AbortError')return}}
+  }
+  save(fname(),text,'application/json');say('تم تنزيل الملف — أرفقه في واتساب أو الإيميل');
+}
+function markBackup(){try{localStorage.setItem(C.lastKey,new Date().toISOString())}catch(e){}}
+function keepUndo(){try{localStorage.setItem(C.key+'_undo',localStorage.getItem(C.key)||'');return true}catch(e){return false}}
+function done(msg){try{sessionStorage.setItem('kit_msg',msg)}catch(e){}location.reload()}
+
+function sheet(html){close();const o=document.createElement('div');o.id='kitOv';o.innerHTML='<div class="kit-box" role="dialog">'+html+'</div>';
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-kx]'))close()});document.body.append(o);return o}
+function close(){const o=document.getElementById('kitOv');if(o){o.remove();return true}return false}
+function ask(msg,yes,fn){const o=sheet('<p style="white-space:pre-line">'+msg+'</p><button class="kit-b pri" id="kitYes">'+yes+'</button><button class="kit-b" data-kx>إلغاء</button>');o.querySelector('#kitYes').onclick=fn}
+
+function handle(file,mode){
+  if(!file)return;
+  file.text().then(t=>{
+    t=t.replace(/^\uFEFF/,'');
+    let plan;try{plan=mode==='merge'?C.merge(t):C.replace(t)}catch(e){console.error(e);say('الملف ليس نسخة احتياطية صالحة لهذا البرنامج');return}
+    ask(plan.info,mode==='merge'?'تنفيذ الدمج':'استعادة واستبدال',()=>{
+      const u=keepUndo();
+      try{plan.apply()}catch(e){say('تعذر الحفظ: مساحة التخزين ممتلئة');return}
+      done((mode==='merge'?'تم دمج النسخة':'تمت استعادة النسخة')+(u?'':' (بدون إمكانية تراجع)'));
+    });
+  }).catch(()=>say('تعذرت قراءة الملف'));
+}
+function menu(){
+  let undo='';try{if(localStorage.getItem(C.key+'_undo'))undo='<button class="kit-b" id="kitUndo">↩ تراجع عن آخر استعادة أو دمج</button>'}catch(e){}
+  const o=sheet('<h3>النسخ والنقل بين الأجهزة</h3>'+
+   '<button class="kit-b pri" id="kitShare">إرسال نسخة (واتساب / إيميل)</button>'+
+   '<button class="kit-b" id="kitSave">حفظ نسخة احتياطية على الجهاز</button>'+
+   '<label class="kit-b">دمج نسخة من جهاز آخر (يضيف الجديد)<input type="file" id="kitMerge" hidden></label>'+
+   '<label class="kit-b">استعادة نسخة (تستبدل الكل)<input type="file" id="kitRep" hidden></label>'+undo+
+   '<p class="kit-h">للربط بين الكمبيوتر والموبايل: ابعت نسخة من الجهاز اللي اشتغلت عليه، وافتحها في التاني بزر «دمج».</p><button class="kit-b" data-kx>إغلاق</button>');
+  o.querySelector('#kitShare').onclick=()=>{close();share()};
+  o.querySelector('#kitSave').onclick=()=>{close();markBackup();save(fname(),C.export(),'application/json')};
+  o.querySelector('#kitMerge').onchange=e=>handle(e.target.files[0],'merge');
+  o.querySelector('#kitRep').onchange=e=>handle(e.target.files[0],'replace');
+  const u=o.querySelector('#kitUndo');if(u)u.onclick=()=>ask('هترجع البيانات لما قبل آخر استعادة أو دمج، وأي تعديل بعدها هيضيع.','تراجع',()=>{localStorage.setItem(C.key,localStorage.getItem(C.key+'_undo'));localStorage.removeItem(C.key+'_undo');done('تم التراجع')});
+}
+window.__kitMenu=menu;
+/* زر الاستعادة الأصلي في البرنامج يمر من نفس المسار */
+document.addEventListener('change',e=>{const t=e.target;if(t.id===C.restoreId){e.stopImmediatePropagation();const f=t.files[0];t.value='';handle(f,'replace')}},true);
+
+/* الطباعة وزر الرجوع على أندرويد */
+if(A){
+  window.print=function(){
+    window.dispatchEvent(new Event('beforeprint'));
+    setTimeout(()=>{try{A.printPage(C.file+'_'+stamp())}catch(e){say('تعذرت الطباعة')}
+      setTimeout(()=>document.addEventListener('pointerdown',()=>window.dispatchEvent(new Event('afterprint')),{once:true}),1200)},150);
+  };
+}
+window.__androidBack=function(){
+  if(close())return true;
+  const mr=document.getElementById('modalRoot');if(mr&&mr.children.length){mr.innerHTML='';return true}
+  const h=(location.hash||'#'+C.home).slice(1);
+  if(h!==C.home){C.go(C.home);return true}
+  return false;
+};
+
+/* شريط التنقل السفلي للموبايل */
+const bar=document.createElement('nav');bar.id='kitBar';document.body.append(bar);
+function draw(){const h=(location.hash||'#'+C.home).slice(1);
+  bar.innerHTML=C.tabs.map(t=>'<button data-kt="'+t[0]+'" class="'+(h===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'<button data-kt="__more">المزيد</button>';}
+bar.addEventListener('click',e=>{const b=e.target.closest('[data-kt]');if(!b)return;const k=b.dataset.kt;
+  if(k!=='__more'){C.go(k);draw();return}
+  const o=sheet('<div class="kit-grid">'+C.all.map(t=>'<button class="kit-b" data-go="'+t[0]+'">'+t[1]+'</button>').join('')+'</div><button class="kit-b pri" id="kitSync">النسخ والمشاركة والربط</button>');
+  o.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{close();C.go(x.dataset.go);draw()});o.querySelector('#kitSync').onclick=menu;});
+window.addEventListener('hashchange',draw);document.addEventListener('click',()=>setTimeout(draw,0));draw();
+const top=document.createElement('button');top.id='kitTop';top.type='button';top.textContent='⇄ نسخ وربط';top.onclick=menu;document.body.append(top);
+try{const m=sessionStorage.getItem('kit_msg');if(m){sessionStorage.removeItem('kit_msg');say(m)}}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if(!A&&C.pwa&&location.protocol.startsWith('http')&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script></body>
+</html>
